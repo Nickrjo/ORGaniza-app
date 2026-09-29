@@ -2,7 +2,7 @@ import { View, Text, TextInput, StyleSheet, TouchableOpacity, Image } from "reac
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 
-export default function LoginScreen() {
+export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
 
@@ -40,8 +40,13 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.containerBotao}>
+
           <TouchableOpacity style={styles.botao} title='Entrar' onPress={validarLogin}>
             <Text style={styles.textoBotao}>Entrar</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.botao} title='Gerencia de Usuarios' onPress={() => navigation.navigate('Gerencia de Usuarios')}>
+            <Text style={styles.textoBotao}>CRUD Usuarios</Text>
           </TouchableOpacity>
         </View>
 
@@ -113,7 +118,7 @@ const styles = StyleSheet.create({
   },
   textfield: {
     borderBottomWidth: 2,
-    borderBottomColor: '#04af1d',
+    borderBottomColor: '#2a8aff',
     padding: 8,
     marginVertical: 5,
     minWidth: '80%',
