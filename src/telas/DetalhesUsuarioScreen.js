@@ -11,10 +11,10 @@ export default function CriacaoUsuarioScreen({ navigation }) {
   //achar um jeito de dar toggle em poder editar os text inputs
   //chamar o usuarioService p/ salvar alteracoes
 
-  const [Nome, setNome] = useState('');
-  const [Email, setEmail] = useState('');
-  const [Cargo, setCargo] = useState('');
-  const [IsAtivo, setIsAtivo] = useState('');
+  const [nome, setNome] = useState('');
+  const [email, setEmail] = useState('');
+  const [cargo, setCargo] = useState('');
+  const [isAtivo, setIsAtivo] = useState('');
 
   let isEditable = false;
 
@@ -26,8 +26,8 @@ export default function CriacaoUsuarioScreen({ navigation }) {
   return (
     <View style={styles.container}>
 
-      <View style={styles.textoContainer}>
-        <Text style={styles.texto}>`Detalhes do usuario {nome}`</Text>
+      <View style={styles.headerContainer}>
+        <Text style={styles.titulo}>Detalhes do usuario</Text>
       </View>
 
       <View style={styles.inputContainer}>
@@ -132,7 +132,13 @@ const styles = StyleSheet.create({
     fontFamily: 'serif',
 
   },
-  textoContainer: {
+  titulo: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#002257',
+    letterSpacing: -0.5,
+  },
+  headerContainer: {
     padding: '5%',
     margin: '5%',
   },

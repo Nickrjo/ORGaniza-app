@@ -2,16 +2,31 @@ import { Text, View, TextInput, StyleSheet, TouchableOpacity, ScrollView } from 
 import { useState } from "react";
 import { Picker } from "@react-native-picker/picker";
 
+import { usuarioService } from '../services/UsuarioService';
+
 export default function CriacaoUsuarioScreen({ navigation }) {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [cargo, setCargo] = useState("");
   const [isAtivo] = useState(true);
 
+  const [feedback, setFeedback] = useState('');
+
   function criarUsuario() {
     console.log("Processo de criacao iniciado");
-    // usuarioService.adicionarUsuario(nome, email, cargo, isAtivo);
-    navigation.goBack();
+
+    //validando email
+    if (!email.includes('@')) {
+      setFeedback('Email inválido! Tente novamente');
+      return;
+    }
+
+    if (nome.trim() && email.trim() && cargo.trim()) {
+      let idUsuarioNovo = usuarioService.adicionarUsuario(nome, email, cargo, isAtivo);
+
+      setFeedback(`Usuário com id ${idUsuarioNovo} criado`);
+    }
+
   }
 
   return (
@@ -60,14 +75,16 @@ export default function CriacaoUsuarioScreen({ navigation }) {
         {/* Campo Cargo */}
         <View style={styles.inputGroup}>
           <Text style={styles.titulo}>Cargo</Text>
+
           {/* O Picker precisa ficar DENTRO da wrapper para pegar a borda/fundo */}
           <View style={styles.pickerWrapper}>
+
             <Picker
               style={styles.picker}
               selectedValue={cargo}
               onValueChange={(itemValue) => setCargo(itemValue)}
-              dropdownIconColor="#4A5568"
-            >
+              dropdownIconColor="#4A5568">
+
               <Picker.Item label="Selecione um cargo" value="" color="#A0AEC0" />
               <Picker.Item label="Gerente" value="GERENTE" color="#2D3748" />
               <Picker.Item label="Funcionário" value="FUNCIONARIO" color="#2D3748" />
@@ -75,10 +92,12 @@ export default function CriacaoUsuarioScreen({ navigation }) {
           </View>
         </View>
 
+        {/*feedback pro usuario*/}
+        <Text style={styles.feedback}>{feedback}</Text>
+
         {/* Botão */}
         <TouchableOpacity
           style={styles.botao}
-          activeOpacity={0.8}
           onPress={criarUsuario}
         >
           <Text style={styles.botaoTexto}>Salvar</Text>
@@ -161,7 +180,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 12,
+    marginTop: 20,
     shadowColor: "#2563EB",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
@@ -172,5 +191,12 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "600",
+  },
+  feedback: {
+    fontWeight: '900',
+    fontSize: 16,
+    color: '#c30000',
+    //backgroundColor: '#FEE2E2',
+    padding: 10,
   },
 });

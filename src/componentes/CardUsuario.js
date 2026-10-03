@@ -1,23 +1,49 @@
 
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 
 export default function CardUsuario(props) {
+
+  const navigation = useNavigation();
+
   return (
     <View style={styles.card}>
 
-      <Image style={styles.imagem} source={{ uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSA9DiiryjRPXGItgMY6eFvYHhaKPkfCPkwbZf0FuYZ8w&s' }} />
+
 
       <View style={styles.infoContainer}>
-        <View style={styles.headerCard}>
-          <Text style={styles.nome}>{props.nome}</Text>
 
-          <View style={[styles.badge, props.isAtivo ? styles.badgeAtivo : styles.badgeInativo]}>
-            <Text style={styles.texto}>Status: {props.isAtivo ? 'Ativo' : 'Inativo'}</Text>
+        <View style={styles.fotoContainer}>
+          <Image style={styles.foto} source={{ uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSA9DiiryjRPXGItgMY6eFvYHhaKPkfCPkwbZf0FuYZ8w&s' }} />
+        </View>
+
+        <View style={styles.headerCard}>
+
+          <Text style={styles.nome}>{props.nome}</Text>
+          <Text style={styles.email}>Email: {props.email}</Text>
+          <Text style={styles.cargo}>Cargo: {props.cargo}</Text>
+
+        </View>
+
+        <View style={styles.direitaContainer}>
+          <View style={[styles.status, props.isAtivo ? styles.statusAtivo : styles.statusInativo]}>
+            <Text style={styles.textoStatus}>Status: {props.isAtivo ? 'Ativo' : 'Inativo'}</Text>
+          </View>
+
+          <View style={styles.iconesContainer}>
+            {/*icone editar*/}
+            <TouchableOpacity style={styles.botao} activeOpacity={0.8} onPress={() => navigation.navigate('Detalhes de Usuario')} >
+              <Image style={styles.iconeEditar} source={require('../../assets/icone-editar.png')} />
+            </TouchableOpacity>
+            {/*icone excluir*/}
+            <TouchableOpacity style={styles.botao}>
+              <Image style={styles.iconeExcluir} source={require('../../assets/icone-lata-de-lixo.png')} />
+            </TouchableOpacity>
+
           </View>
         </View>
 
-        <Text style={styles.email}>Email: {props.email}</Text>
-        <Text style={styles.cargo}>Cargo: {props.cargo}</Text>
+
 
       </View>
 
@@ -26,6 +52,15 @@ export default function CardUsuario(props) {
 }
 
 const styles = StyleSheet.create({
+  foto: {
+    width: 50,
+    height: 60,
+    marginRight: 8,
+    borderRadius: 5,
+  },
+  fotoContainer: {
+    justifyContent: 'center',
+  },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
@@ -41,13 +76,15 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   infoContainer: {
-    flexDirection: 'column',
+    flexDirection: 'row',
+    alignContent: 'center',
   },
   headerCard: {
-    flexDirection: 'row',
+    flexDirection: 'column',
+    flex: 1,
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
+    alignItems: 'flex-start',
+    marginVertical: 6,
   },
   nome: {
     fontSize: 16,
@@ -58,36 +95,66 @@ const styles = StyleSheet.create({
   cargo: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#3B82F6', // Azul de destaque para o cargo
+    color: '#3B82F6', // destaque para o cargo
     marginBottom: 2,
   },
   email: {
     fontSize: 13,
     color: '#64748B',
   },
-  badge: {
+  status: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
   },
-  badgeAtivo: {
+  direitaContainer: {
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  statusAtivo: {
     backgroundColor: '#DCFCE7', // Verde claro
   },
-  badgeInativo: {
+  statusInativo: {
     backgroundColor: '#FEE2E2', // Vermelho claro
   },
-  textBadge: {
+  textoStatus: {
     fontSize: 11,
     fontWeight: '700',
   },
-  textAtivo: {
+  textoAtivo: {
     color: '#166534', // Verde escuro
   },
-  textInativo: {
+  textoInativo: {
     color: '#991B1B', // Vermelho escuro
+  },
+  iconesContainer: {
+    flexDirection: 'row',
+    marginTop: 6,
+    alignItems: 'center',
+  },
+  iconeEditar: {
+    width: 27,
+    height: 27,
+    marginHorizontal: 5,
+    resizeMode: 'contain',
+  },
+  iconeExcluir: {
+    width: 32,
+    height: 32,
+    marginHorizontal: 5,
+    resizeMode: 'contain',
+  },
+  botao: {
+
+    height: 54,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 12,
+
   },
 });
 
-//borderRadius - p/ ficar aquela curvinha no canto do retangulo
+
 //flexDirection - faz o elemento tomar apenas o espaço que ele realmente ocupa, em vez da linha toda
 //props - atriutos que voce passa p/ o display ficar dinâmico

@@ -8,6 +8,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from './src/telas/LoginScreen';
 import GerenciaUsuarioScreen from './src/telas/GerenciaUsuarioScreen';
 import CriacaoUsuarioScreen from './src/telas/CriacaoUsuarioScreen';
+import DetalhesUsuarioScreen from './src/telas/DetalhesUsuarioScreen';
 import { TouchableOpacity } from 'react-native';
 
 
@@ -37,6 +38,11 @@ export default function App() {
           <Stack.Screen name='Criacao de Usuario' component={CriacaoUsuarioScreen}
             options={{
               animation: "slide_from_bottom", animationDuration: 4000
+            }} />
+
+          <Stack.Screen name='Detalhes de Usuario' component={DetalhesUsuarioScreen}
+            options={{
+              animation: "slide_from_right", animationDuration: 6000
             }} />
 
         </Stack.Navigator>

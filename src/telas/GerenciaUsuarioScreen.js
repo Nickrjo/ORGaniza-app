@@ -47,11 +47,15 @@ export default function GerenciaUsuarioScreen({ navigation }) {
       if (filtro === 'nome') {
         resultados = await usuarioService.buscarUsuarioNome(texto);
       }
-      else if (filtro === 'cargo') {
+      else if (filtro === 'cargo') { //n funciona
         resultados = await usuarioService.buscarUsuarioCargo(texto);
       }
       else if (filtro === 'email') {
         resultados = await usuarioService.buscarUsuarioEmail(texto);
+      }
+      else if (filtro === 'isAtivo') { //n funciona
+
+        resultados = await usuarioService.buscarUsuarioStatus(texto);
       }
 
       //pra garantir q o estado sempre recebe um array
@@ -88,22 +92,24 @@ export default function GerenciaUsuarioScreen({ navigation }) {
         </TextInput>
       </View>
 
-      {/*parte do filtrar por e picker */}
+      {/*parte do filtrar e picker */}
 
       {/*o wrapper coloca o texto e a combobox uma do lado da outra*/}
-      <View style={styles.filterWrapper}>
+      <View style={styles.filtroWrapper}>
 
-        <Text style={styles.filterLabel}> Filtrar por:</Text>
+        <Text style={styles.filtroLabel}> Filtrar por:</Text>
         <View style={styles.pickerContainer}>
           <Picker
             selectedValue={filtro}
             onValueChange={(itemValue) => { setFiltro(itemValue); pesquisaUsuario(pesquisa, itemValue) }}
             dropdownIconColor='#002257'
             style={styles.picker}>
+
             <Picker.Item label='Escolha um filtro' value='' />
             <Picker.Item label='Nome' value='nome' />
             <Picker.Item label='Cargo' value='cargo' />
             <Picker.Item label='Email' value='email' />
+            <Picker.Item label='Status' value='isAtivo' />
 
           </Picker>
         </View>
@@ -132,7 +138,11 @@ export default function GerenciaUsuarioScreen({ navigation }) {
       </ScrollView>
 
 
-      <TouchableOpacity style={styles.containerBotaoFlutuante} activeOpacity={0.8} onPress={() => navigation.navigate('Criacao de Usuario')}>
+      <TouchableOpacity
+        style={styles.containerBotaoFlutuante}
+        activeOpacity={0.8}
+        onPress={() => navigation.navigate('Criacao de Usuario')}>
+
         <Text style={styles.textoBotaoFlutuante}>+</Text>
 
       </TouchableOpacity>
@@ -183,14 +193,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#1E293B',
   },
-  filterWrapper: {
+  filtroWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginHorizontal: 20,
     marginVertical: 12,
   },
-  filterLabel: {
+  filtroLabel: {
     fontSize: 14,
     fontWeight: '600',
     color: '#475569',
@@ -224,13 +234,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'absolute',
-    right: 20,
-    bottom: 25,
-    backgroundColor: '#002257', // Azul escuro consistente com o tema
+    right: '8%',
+    bottom: '10%',
+    backgroundColor: '#002257',
     borderRadius: 30,
     width: 60,
     height: 60,
-    // Sombra destacada no botão
+    // Sombra destacada no botão (ios e android)
     shadowColor: '#002257',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -252,5 +262,7 @@ const styles = StyleSheet.create({
 //inputText + icone de filtro (comboBox de pesquisa: por nome, cargo ou email)
 
 //botão de criar fixado no canto inferior direito ✅
-//cards c/ nome, cargo e email, icone lapis (editar) e lixeira
+//cards c/ nome✅, cargo✅ e email✅, icone lapis (editar) e lixeira
+
+//cores: '#02EEFF' '#002257'
 

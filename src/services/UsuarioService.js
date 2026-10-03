@@ -29,6 +29,29 @@ export const usuarioService = {
     }
   },
 
+  async buscarUsuarioPorId(id) {
+    try {
+
+      const q = query(usuariosCollection, where('id', '==', id));
+      const resultado = await getDoc(q);
+
+      if (resultado.empty) {
+        console.log('Nenhum usuário encontrado por nome.');
+        return null;
+      }
+
+      //retornando todos os atributos
+      return resultado.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+
+    } catch (error) {
+      console.error('Erro ao buscar usuário por id:', error);
+      throw error;
+    }
+  },
+
   async buscarUsuarioNome(nome) {
     try {
 
@@ -80,12 +103,13 @@ export const usuarioService = {
     try {
 
       cargo = cargo.toUpperCase();
+      console.log(cargo);
 
       const q = query(usuariosCollection, where('cargo', '==', cargo));
 
       const listaResultados = await getDocs(q);
 
-      if (!listaResultados.empty) {
+      if (listaResultados.empty) {
         console.log('Nenhum usuário encontrado por cargo.');
         return null;
       }
@@ -102,6 +126,35 @@ export const usuarioService = {
     }
   },
 
+  //buscar por status
+  async buscarUsuarioStatus(isAtivo) {
+    try {
+
+      let valorStatus = isAtivo;
+      if (typeof isAtivo === 'string') {
+        valorStatus = isAtivo.toLowerCase() === 'true';
+      }
+
+      const q = query(usuariosCollection, where('isAtivo', '==', valorStatus));
+
+      const listaResultados = await getDocs(q);
+
+      if (listaResultados.empty) {
+        console.log('Nenhum usuário encontrado por status.');
+        return [];
+      }
+
+      //retornando todos os atributos
+      return listaResultados.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+
+    } catch (error) {
+      console.error('Erro ao buscar usuário: ', error);
+      throw error;
+    }
+  },
 
 
   async listarUsuarios() {
@@ -124,6 +177,10 @@ export const usuarioService = {
 
   async editarUsuario(id, novosDados) {
     try {
+
+      if (novosDados.nome) novosDados.nome = novosDados.nome.toUpperCase();
+      if (novosDados.cargo) novosDados.cargo = novosDados.cargo.toUpperCase();
+
       const usuarioRef = doc(db, 'usuarios', id)
       await updateDoc(usuarioRef, novosDados);
       console.log('Usuário atualizado com sucesso!');
