@@ -8,6 +8,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from './src/telas/LoginScreen';
 import GerenciaUsuarioScreen from './src/telas/GerenciaUsuarioScreen';
 import CriacaoUsuarioScreen from './src/telas/CriacaoUsuarioScreen';
+import { TouchableOpacity } from 'react-native';
 
 
 //Criando o navegador
@@ -23,9 +24,20 @@ export default function App() {
         <Stack.Navigator>
 
           {/*registra as telas na nossa 'pilha'*/}
-          <Stack.Screen name='Login' component={LoginScreen} />
-          <Stack.Screen name='Gerencia de Usuarios' component={GerenciaUsuarioScreen} />
-          <Stack.Screen name='Criacao de Usuario' component={CriacaoUsuarioScreen} />
+          <Stack.Screen name='Login' component={LoginScreen}
+            options={{
+              animation: "slide_from_right", animationDuration: 6000
+            }} />
+
+          <Stack.Screen name='Gerencia de Usuarios' component={GerenciaUsuarioScreen}
+            options={{
+              animation: "slide_from_right", animationDuration: 6000
+            }} />
+
+          <Stack.Screen name='Criacao de Usuario' component={CriacaoUsuarioScreen}
+            options={{
+              animation: "slide_from_bottom", animationDuration: 4000
+            }} />
 
         </Stack.Navigator>
       </NavigationContainer>

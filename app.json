@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ORGaniza-app",
+    "name": "ORGaniza",
     "slug": "ORGaniza-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,10 +16,13 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.anonymous.ORGanizaapp"
+      "package": "com.ORGaniza"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "@react-native-firebase/app"
+    ]
   }
 }

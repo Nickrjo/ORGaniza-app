@@ -1,107 +1,176 @@
-import { Text, View, TextInput, StyleSheet, TouchableOpacity } from "react-native";
+import { Text, View, TextInput, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useState } from "react";
-
+import { Picker } from "@react-native-picker/picker";
 
 export default function CriacaoUsuarioScreen({ navigation }) {
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [cargo, setCargo] = useState("");
+  const [isAtivo] = useState(true);
 
-  const [nome, setNome] = useState('');
-  const [email, setEmail] = useState('');
-  const [cargo, setCargo] = useState('');
-  //o isAtivo fica por padros = true
+  function criarUsuario() {
+    console.log("Processo de criacao iniciado");
+    // usuarioService.adicionarUsuario(nome, email, cargo, isAtivo);
+    navigation.goBack();
+  }
 
   return (
-    <View style={styles.container}>
-
-      <View style={styles.textoContainer}>
-        <Text style={styles.texto}>Preencha os campos a seguir com os dados do novo usuario:</Text>
+    <ScrollView
+      style={styles.flexContainer}
+      contentContainerStyle={styles.scrollContainer}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Cabeçalho */}
+      <View style={styles.headerContainer}>
+        <Text style={styles.texto}>Novo Usuário</Text>
+        <Text style={styles.subtitulo}>
+          Preencha os campos abaixo para cadastrar um novo membro na equipe.
+        </Text>
       </View>
 
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.inputTexto}
-          placeholder="nome"
-          value={nome}
-          onChangeText={setNome}>
-        </TextInput>
+      {/* Formulário */}
+      <View style={styles.formContainer}>
 
-        <TextInput
-          style={styles.inputTexto}
-          placeholder="cargo"
-          value={cargo}
-          onChangeText={setCargo}>
+        {/* Campo Nome */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.titulo}>Nome Completo</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Ex: João Silva"
+            placeholderTextColor="#A0AEC0"
+            value={nome}
+            onChangeText={setNome}
+          />
+        </View>
 
-        </TextInput>
-        <TextInput
-          style={styles.inputTexto}
-          placeholder="email"
-          value={email}
-          onChangeText={setEmail}>
-        </TextInput>
+        {/* Campo Email */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.titulo}>Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Ex: joao@empresa.com"
+            placeholderTextColor="#A0AEC0"
+            value={email}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            onChangeText={setEmail}
+          />
+        </View>
 
+        {/* Campo Cargo */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.titulo}>Cargo</Text>
+          {/* O Picker precisa ficar DENTRO da wrapper para pegar a borda/fundo */}
+          <View style={styles.pickerWrapper}>
+            <Picker
+              style={styles.picker}
+              selectedValue={cargo}
+              onValueChange={(itemValue) => setCargo(itemValue)}
+              dropdownIconColor="#4A5568"
+            >
+              <Picker.Item label="Selecione um cargo" value="" color="#A0AEC0" />
+              <Picker.Item label="Gerente" value="GERENTE" color="#2D3748" />
+              <Picker.Item label="Funcionário" value="FUNCIONARIO" color="#2D3748" />
+            </Picker>
+          </View>
+        </View>
+
+        {/* Botão */}
+        <TouchableOpacity
+          style={styles.botao}
+          activeOpacity={0.8}
+          onPress={criarUsuario}
+        >
+          <Text style={styles.botaoTexto}>Salvar</Text>
+        </TouchableOpacity>
       </View>
-
-
-      <TouchableOpacity style={styles.botaoContainer} onPress={() => navigation.canGoBack()}>
-        <Text style={styles.botaoTexto}>Salvar</Text>
-      </TouchableOpacity>
-
-
-
-    </View>
-  )
+    </ScrollView>
+  );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1, backgroundColor: '#fff', height: '100%', width: '100%', alignContent: 'center', justifyContent: 'center'
+  flexContainer: {
+    flex: 1,
+    backgroundColor: "#F7FAFC",
   },
-  botaoContainer: {
-    backgroundColor: '#000',
-    alignContent: 'center',
-    justifyContent: 'center',
-    padding: 10,
-    borderRadius: 30,
-    margin: '15%',
+  scrollContainer: {
+    paddingHorizontal: 24,
+    paddingVertical: 32,
   },
-  botaoTexto: {
-    alignSelf: 'center',
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  inputContainer: {
-    alignContent: 'center',
-    margin: 10,
-    minWidth: '85%',
-    alignSelf: 'center',
-
-  },
-  inputTexto: {
-    fontSize: 16,
-    margin: 6,
-    padding: 10,
-    fontStyle: 'italic',
-    color: '#606060',
-
-    borderRadius: 5,
-    borderColor: '#2a8aff',
-    borderBottomWidth: 2,
-    /*shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,*/
-
+  headerContainer: {
+    marginBottom: 28,
   },
   texto: {
-    fontSize: 18,
-    fontStyle: 'italic',
-    textAlign: 'center',
-    fontWeight: 'bold',
-    fontFamily: 'serif',
-
+    fontSize: 26,
+    fontWeight: "700",
+    color: "#1A202C",
+    marginBottom: 8,
   },
-  textoContainer: {
-    padding: '5%',
-    margin: '5%',
-
-  }
-})
+  subtitulo: {
+    fontSize: 15,
+    color: "#718096",
+    lineHeight: 22,
+  },
+  formContainer: {
+    width: "100%",
+  },
+  inputGroup: {
+    marginBottom: 20,
+  },
+  titulo: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#4A5568",
+    marginBottom: 8,
+  },
+  input: {
+    backgroundColor: "#FFFFFF",
+    height: 52,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    color: "#2D3748",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  pickerWrapper: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    justifyContent: "center",
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  picker: {
+    height: 52,
+    width: "100%",
+  },
+  botao: {
+    backgroundColor: "#2563EB",
+    height: 54,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 12,
+    shadowColor: "#2563EB",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  botaoTexto: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+});
