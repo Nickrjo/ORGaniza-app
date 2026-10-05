@@ -7,14 +7,16 @@ import { Picker } from '@react-native-picker/picker'
 import { usuarioService } from "../services/UsuarioService";
 import CardUsuario from "../componentes/CardUsuario";
 import { ScrollView } from "react-native";
+import { mascaraCPF } from "../componentes/OperacoesCPF";
 
 export default function GerenciaUsuarioScreen({ navigation }) {
   const [pesquisa, setPesquisa] = useState('');
   const [filtro, setFiltro] = useState('');
   const [resultadoBusca, setResultadoBusca] = useState([]); //inicia como array vazio
   const [carregando, setCarregando] = useState(true);
+  const [mensagem, setMensagem] = useState('');
 
-  // carregar Usuarios
+  // carregar Usuarios assim que a página carrega
   useEffect(() => {
     carregarTodosUsuarios();
   }, []);
@@ -47,13 +49,16 @@ export default function GerenciaUsuarioScreen({ navigation }) {
       if (filtro === 'nome') {
         resultados = await usuarioService.buscarUsuarioNome(texto);
       }
-      else if (filtro === 'cargo') { //n funciona
+      else if (filtro === 'cpf') { 
+        resultados = await usuarioService.buscarUsuarioPorCpf(texto);
+      }
+      else if (filtro === 'cargo') { 
         resultados = await usuarioService.buscarUsuarioCargo(texto);
       }
       else if (filtro === 'email') {
         resultados = await usuarioService.buscarUsuarioEmail(texto);
       }
-      else if (filtro === 'isAtivo') { //n funciona
+      else if (filtro === 'status') {
 
         resultados = await usuarioService.buscarUsuarioStatus(texto);
       }
@@ -82,15 +87,29 @@ export default function GerenciaUsuarioScreen({ navigation }) {
           placeholderTextColor='#8A92A6'
           value={pesquisa}
           onChangeText={(texto) => {
-            setPesquisa(texto);
-            if (!texto.trim()) carregarTodosUsuarios(); // Recarrega todos ao apagar a busca
+            
+            let textoFormatado = texto;
+            if (filtro === 'cpf'){
+              textoFormatado = mascaraCPF(texto);
+            }
+            
+            setPesquisa(textoFormatado);
+            if (!texto.trim()) {
+              carregarTodosUsuarios(); // Recarrega todos ao apagar a busca
+            } else {
+              pesquisaUsuario(textoFormatado); //pesquisa a medida q o usu digita
+            }
           }}
           onSubmitEditing={() => pesquisaUsuario(pesquisa)}
           autoCapitalize="none"
           returnKeyType="search" //pra car a lupa no teclando
+          maxLength={filtro === 'cpf' ? 14 : undefined} // se filtro for cpf, max de digitos 14, se n ilimitado
+          keyboardType={filtro === 'cpf' ? 'numeric' : 'default' }
           style={styles.textoInput}>
         </TextInput>
       </View>
+
+      <Text style={styles.mensagem}>{mensagem}</Text>
 
       {/*parte do filtrar e picker */}
 
@@ -107,9 +126,10 @@ export default function GerenciaUsuarioScreen({ navigation }) {
 
             <Picker.Item label='Escolha um filtro' value='' />
             <Picker.Item label='Nome' value='nome' />
+            <Picker.Item label='CPF' value='cpf' />
             <Picker.Item label='Cargo' value='cargo' />
             <Picker.Item label='Email' value='email' />
-            <Picker.Item label='Status' value='isAtivo' />
+            <Picker.Item label='Status' value='status' />
 
           </Picker>
         </View>
@@ -123,6 +143,7 @@ export default function GerenciaUsuarioScreen({ navigation }) {
           <CardUsuario
             key={user.id}
             nome={user.nome}
+            cpf={user.cpf}
             cargo={user.cargo}
             email={user.email}
             isAtivo={user.isAtivo} />
@@ -253,16 +274,20 @@ const styles = StyleSheet.create({
     color: '#02EEFF',
     lineHeight: 32,
   },
+  mensagem:{
+    justifyContent: 'center',
+    fontSize: 14,
+    fontWeight: 500,
+    padding: 7, 
+    marginLeft: 21,
+    marginTop: 6,
+    color: '#c30000',
+  },
 });
 
 // ========== Elementos da Tela ==============
 
-//headerShown c/ seta de voltar(esq)✅, titulo da pagina✅ e menu hamburguer(dir) p/ outras telas
-
-//inputText + icone de filtro (comboBox de pesquisa: por nome, cargo ou email)
-
-//botão de criar fixado no canto inferior direito ✅
-//cards c/ nome✅, cargo✅ e email✅, icone lapis (editar) e lixeira
+//menu hamburguer(dir) p/ outras telas
 
 //cores: '#02EEFF' '#002257'
 

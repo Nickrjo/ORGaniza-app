@@ -1,7 +1,7 @@
 import { Text, View, TextInput, StyleSheet, TouchableOpacity } from "react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Picker } from '@react-native-picker/picker';
-
+import { useRoute } from "@react-navigation/native";
 
 import { usuarioService } from "../services/UsuarioService";
 
@@ -12,11 +12,25 @@ export default function CriacaoUsuarioScreen({ navigation }) {
   //chamar o usuarioService p/ salvar alteracoes
 
   const [nome, setNome] = useState('');
+  const [cpf, setCpf] = useState('');
   const [email, setEmail] = useState('');
   const [cargo, setCargo] = useState('');
   const [isAtivo, setIsAtivo] = useState('');
 
-  let isEditable = false;
+  const route = useRoute();
+  const {idUsuario} = route.params || {}; //recebe os parametros com tratamento de exceção (vazio)
+  const {estado} = route.params || {};
+
+ 
+  if (estado === 'editar') {
+    isEditable = true;
+  }
+  else if (estado === 'ler' || estado === 'excluir') {
+    isEditable = false;
+  }
+  
+
+ 
 
   function salvarAlteracoes() {
 
@@ -39,6 +53,14 @@ export default function CriacaoUsuarioScreen({ navigation }) {
           editable={isEditable}>
         </TextInput>
 
+        <TextInput
+          style={styles.inputTexto}
+          placeholder="CPF"
+          value={cpf}
+          onChangeText={setCpf}
+          editable={isEditable}>
+
+        </TextInput>
         <TextInput
           style={styles.inputTexto}
           placeholder="cargo"

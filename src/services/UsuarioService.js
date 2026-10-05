@@ -1,20 +1,30 @@
 import { db } from './firebase';
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, deleteDoc, } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, deleteDoc, getDoc} from 'firebase/firestore';
 
-
+import { limparCpf, validarCpf } from '../componentes/OperacoesCPF';
 
 export const usuariosCollection = collection(db, 'usuarios');
 
+
 export const usuarioService = {
 
-  async adicionarUsuario(nome, email, cargo, isAtivo) {
+  async adicionarUsuario(cpf, nome, email, cargo, isAtivo) {
     try {
 
       //p/ ter certeza q tá tudo padronizado
       nome = nome.toUpperCase();
       cargo = cargo.toUpperCase();
 
+      if (!validarCpf(cpf)) {
+        console.log('CPF inválido! Tente novamente ');
+        return;
+      }
+
+      const cpfLimpo = limparCpf(cpf);
+
       const usuarioNovo = await addDoc(usuariosCollection, {
+        id: cpfLimpo,
+        cpf: cpf,
         nome: nome,
         email: email,
         isAtivo: isAtivo,
@@ -29,25 +39,26 @@ export const usuarioService = {
     }
   },
 
-  async buscarUsuarioPorId(id) {
+  async buscarUsuarioPorCpf(cpf) {
     try {
 
-      const q = query(usuariosCollection, where('id', '==', id));
-      const resultado = await getDoc(q);
+      const q = query(usuariosCollection, where('cpf', '==', cpf));
+      const resultado = await getDocs(q);
 
       if (resultado.empty) {
-        console.log('Nenhum usuário encontrado por nome.');
+        console.log('Nenhum registro de usuário com esse cpf.');
         return null;
       }
 
-      //retornando todos os atributos
-      return resultado.docs.map(doc => ({
+      
+      //precisa sempre retornar um array
+      return resultado.docs.map (doc => ({
         id: doc.id,
         ...doc.data()
       }));
 
     } catch (error) {
-      console.error('Erro ao buscar usuário por id:', error);
+      console.error('Erro ao buscar usuário por cpf:', error);
       throw error;
     }
   },
@@ -66,7 +77,7 @@ export const usuarioService = {
         return null;
       }
 
-      //retornando todos os atributos
+      //retornando um array com todos os atributos
       return listaResultados.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
@@ -127,15 +138,21 @@ export const usuarioService = {
   },
 
   //buscar por status
-  async buscarUsuarioStatus(isAtivo) {
+  async buscarUsuarioStatus(status) {
     try {
-
-      let valorStatus = isAtivo;
-      if (typeof isAtivo === 'string') {
-        valorStatus = isAtivo.toLowerCase() === 'true';
+      let isAtivo;
+      status = status.toUpperCase();
+      status = status.trim();
+      
+      if (status === 'ATIVO' || status === 'ATIVA') 
+        isAtivo = true;
+      else if (status === 'INATIVO' || status === 'INATIVA') 
+        isAtivo = false;
+      else {
+        return;
       }
 
-      const q = query(usuariosCollection, where('isAtivo', '==', valorStatus));
+      const q = query(usuariosCollection, where('isAtivo', '==', isAtivo));
 
       const listaResultados = await getDocs(q);
 
@@ -204,3 +221,5 @@ export const usuarioService = {
   }
 
 }
+
+//LEMBRANDO Q O ID É O CPF LIMPO ( APENAS NUMS)

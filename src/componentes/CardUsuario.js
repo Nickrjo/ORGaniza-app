@@ -20,6 +20,7 @@ export default function CardUsuario(props) {
         <View style={styles.headerCard}>
 
           <Text style={styles.nome}>{props.nome}</Text>
+          <Text style={styles.cpf}>CPF: {props.cpf}</Text>
           <Text style={styles.email}>Email: {props.email}</Text>
           <Text style={styles.cargo}>Cargo: {props.cargo}</Text>
 
@@ -31,10 +32,12 @@ export default function CardUsuario(props) {
           </View>
 
           <View style={styles.iconesContainer}>
+           
             {/*icone editar*/}
-            <TouchableOpacity style={styles.botao} activeOpacity={0.8} onPress={() => navigation.navigate('Detalhes de Usuario')} >
+            <TouchableOpacity style={styles.botao} activeOpacity={0.8} onPress={() => navigation.navigate('Detalhes de Usuario', {estado: 'editar', idUsuario: props.id})} >
               <Image style={styles.iconeEditar} source={require('../../assets/icone-editar.png')} />
             </TouchableOpacity>
+           
             {/*icone excluir*/}
             <TouchableOpacity style={styles.botao}>
               <Image style={styles.iconeExcluir} source={require('../../assets/icone-lata-de-lixo.png')} />
@@ -53,9 +56,9 @@ export default function CardUsuario(props) {
 
 const styles = StyleSheet.create({
   foto: {
-    width: 50,
-    height: 60,
-    marginRight: 8,
+    width: 60,
+    height: 70,
+    marginRight: 9,
     borderRadius: 5,
   },
   fotoContainer: {
@@ -92,15 +95,22 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     flex: 1,
   },
+  cpf: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#3B82F6', // cor de destaque 
+    marginBottom: 2,
+  },
   cargo: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#3B82F6', // destaque para o cargo
+    color: '#3B82F6', // cor de destaque 
     marginBottom: 2,
   },
   email: {
     fontSize: 13,
     color: '#64748B',
+    marginBottom: 1,
   },
   status: {
     paddingHorizontal: 10,
