@@ -16,18 +16,13 @@ export default function CriacaoUsuarioScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [cargo, setCargo] = useState('');
   const [isAtivo, setIsAtivo] = useState('');
+  const [isEditavel, setIsEditavel] = useState(false);
 
+  //acessando os parametros passados do usuario
   const route = useRoute();
   const {idUsuario} = route.params || {}; //recebe os parametros com tratamento de exceção (vazio)
   const {estado} = route.params || {};
 
- 
-  if (estado === 'editar') {
-    isEditable = true;
-  }
-  else if (estado === 'ler' || estado === 'excluir') {
-    isEditable = false;
-  }
   
 
  
@@ -50,7 +45,7 @@ export default function CriacaoUsuarioScreen({ navigation }) {
           placeholder="nome"
           value={nome}
           onChangeText={setNome}
-          editable={isEditable}>
+          editable={isEditavel}>
         </TextInput>
 
         <TextInput
@@ -58,7 +53,7 @@ export default function CriacaoUsuarioScreen({ navigation }) {
           placeholder="CPF"
           value={cpf}
           onChangeText={setCpf}
-          editable={isEditable}>
+          editable={isEditavel}>
 
         </TextInput>
         <TextInput
@@ -66,7 +61,7 @@ export default function CriacaoUsuarioScreen({ navigation }) {
           placeholder="cargo"
           value={cargo}
           onChangeText={setCargo}
-          editable={isEditable}>
+          editable={isEditavel}>
 
         </TextInput>
         <TextInput
@@ -74,16 +69,16 @@ export default function CriacaoUsuarioScreen({ navigation }) {
           placeholder="email"
           value={email}
           onChangeText={setEmail}
-          editable={isEditable}>
+          editable={isEditavel}>
         </TextInput>
 
-        <Picker style={styles.selectContainer} selectedValue={cargo} onValueChange={(itemValue) => setCargo(itemValue)}>
+        <Picker style={styles.selectContainer} selectedValue={cargo} onValueChange={(itemValue) => setCargo(itemValue)} enabled={isEditavel}>
           <Picker.Item style={styles.select} label="Selecione um cargo" value='' />
           <Picker.Item style={styles.select} label="Gerente" value='GERENTE' />
           <Picker.Item style={styles.select} label="Funcionario" value='FUNCIONARIO' />
         </Picker>
 
-        <Picker style={styles.selectContainer} selectedValue={isAtivo} onValueChange={(itemValue) => setIsAtivo(itemValue)}>
+        <Picker style={styles.selectContainer} selectedValue={isAtivo} onValueChange={(itemValue) => setIsAtivo(itemValue)} enabled={isEditavel}>
           <Picker.Item style={styles.select} label="Selecione um status" value='' />
           <Picker.Item style={styles.select} label="Ativo" value='true' />
           <Picker.Item style={styles.select} label="Desativado" value='false' />
@@ -92,7 +87,7 @@ export default function CriacaoUsuarioScreen({ navigation }) {
       </View>
 
 
-      <TouchableOpacity style={styles.botaoContainer} onPress={() => isEditable = !isEditable}>
+      <TouchableOpacity style={styles.botaoContainer} onPress={() => setIsEditavel(!isEditavel)}>
         <Text style={styles.botaoTexto}>Editar</Text>
       </TouchableOpacity>
 
