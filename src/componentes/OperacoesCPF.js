@@ -1,49 +1,55 @@
 
 export const mascaraCPF = (valor) => {
-    valor = valor.replace(/\D/g, ''); // Remove tudo que não é número
-    
-    if (valor.length > 3 && valor.length <= 6) {
-      valor = valor.replace(/(\d{3})(\d+)/, '$1.$2');
-    } else if (valor.length > 6 && valor.length <= 9) {
-      valor = valor.replace(/(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
-    } else if (valor.length > 9) {
-      valor = valor.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-    }
-    
-    return valor;
+
+  //tratando nulo
+  if (!valor) return '';
+
+  const soNumeros = valor.replace(/\D/g, ''); // Remove tudo que não é número
+
+
+
+  return soNumeros
+    .slice(0, 11)
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 };
 
-export const validaCPF = (cpf) => {
-    if (!cpf) return false;
-    const cpfLimpo = cpf.replace(/[^\d]+/g, ''); //minpando o cpf
-    
-    if (cpfLimpo.length !== 11 || /^(\d)\1{10}$/.test(cpfLimpo)) return false;
+export const validarCpf = (cpf) => {
+  //tratando nulo
+  if (!cpf) return false;
 
-    let soma = 0;
-    let resto;
+  const cpfLimpo = cpf.replace(/[^\d]+/g, ''); //minpando o cpf
 
-    //matemática p validar
-    for (let i = 1; i <= 9; i++) {
-      soma += parseInt(cpfLimpo.substring(i - 1, i)) * (11 - i);
-    }
-    resto = (soma * 10) % 11;
-    if (resto === 10 || resto === 11) resto = 0;
-    if (resto !== parseInt(cpfLimpo.substring(9, 10))) return false;
+  if (cpfLimpo.length !== 11 || /^(\d)\1{10}$/.test(cpfLimpo)) return false;
 
-    soma = 0;
-    for (let i = 1; i <= 10; i++) {
-      soma += parseInt(cpfLimpo.substring(i - 1, i)) * (12 - i);
-    }
-    resto = (soma * 10) % 11;
-    if (resto === 10 || resto === 11) resto = 0;
-    if (resto !== parseInt(cpfLimpo.substring(10, 11))) return false;
+  let soma = 0;
+  let resto;
 
-    return true;
+  //matemática p validar
+  for (let i = 1; i <= 9; i++) {
+    soma += parseInt(cpfLimpo.substring(i - 1, i)) * (11 - i);
+  }
+  resto = (soma * 10) % 11;
+  if (resto === 10 || resto === 11) resto = 0;
+  if (resto !== parseInt(cpfLimpo.substring(9, 10))) return false;
+
+  soma = 0;
+  for (let i = 1; i <= 10; i++) {
+    soma += parseInt(cpfLimpo.substring(i - 1, i)) * (12 - i);
+  }
+  resto = (soma * 10) % 11;
+  if (resto === 10 || resto === 11) resto = 0;
+  if (resto !== parseInt(cpfLimpo.substring(10, 11))) return false;
+
+  return true;
 };
 
 export function limparCpf(cpf) {
+  //tratando nulo
+  if (!cpf) return '';
 
-    //tirar tudo q n é num
-    const cpfLimpo = cpf.replace(/[^\d]+/g, ''); 
-    return cpfLimpo;
+  //tirar tudo q n é num
+  const cpfLimpo = cpf.replace(/[^\d]+/g, '');
+  return cpfLimpo;
 }

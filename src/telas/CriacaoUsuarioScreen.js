@@ -3,28 +3,43 @@ import { useState } from "react";
 import { Picker } from "@react-native-picker/picker";
 
 import { usuarioService } from '../services/UsuarioService';
+import { mascaraCPF } from "../componentes/OperacoesCPF";
 
 export default function CriacaoUsuarioScreen({ navigation }) {
   const [nome, setNome] = useState("");
+  const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
   const [cargo, setCargo] = useState("");
   const [isAtivo] = useState(true);
 
   const [feedback, setFeedback] = useState('');
 
-  function criarUsuario() {
+  async function criarUsuario() {
     console.log("Processo de criacao iniciado");
 
-    //validando email
-    if (!email.includes('@')) {
-      setFeedback('Email inválido! Tente novamente');
-      return;
-    }
+    try {
+      //verificando se retirando os espacos a direita faz deixar de existir
+      if (!nome.trim() || !cpf.trim() || !email.trim() || !cargo) {
+        setFeedback('Preencha todos os campos');
+        return;
+      }
+      //validando email
+      if (!email.includes('@')) {
+        setFeedback('Email inválido! Tente novamente');
+        return;
+      }
 
-    if (nome.trim() && email.trim() && cargo.trim()) {
-      let idUsuarioNovo = usuarioService.adicionarUsuario(nome, email, cargo, isAtivo);
+      let resultados = await usuarioService.buscarUsuarioPorCpf(cpf);
+      if (resultados.length > 0) {
+        setFeedback('Já existe um usuario com esse CPF');
+        return;
+      }
 
-      setFeedback(`Usuário com id ${idUsuarioNovo} criado`);
+      let idUsuarioNovo = await usuarioService.adicionarUsuario(cpf, nome, email, cargo, isAtivo);
+      setFeedback(`Usuário criado com sucesso. ID: ${idUsuarioNovo}`);
+
+    } catch (error) {
+      setFeedback('Erro ao salvar no banco de dados');
     }
 
   }
@@ -54,7 +69,22 @@ export default function CriacaoUsuarioScreen({ navigation }) {
             placeholder="Ex: João Silva"
             placeholderTextColor="#A0AEC0"
             value={nome}
-            onChangeText={setNome}
+            onChangeText={(texto) => setNome(texto)}
+          />
+        </View>
+
+        {/*Campo cof*/}
+        <View style={styles.inputGroup}>
+          <Text style={styles.titulo}>CPF</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="000.000.000-00"
+            placeholderTextColor="#A0AEC0"
+            maxLength={14}
+            keyboardType="numeric"
+            autoCapitalize="none"
+            value={cpf}
+            onChangeText={(texto) => setCpf(mascaraCPF(texto))}
           />
         </View>
 
@@ -68,7 +98,7 @@ export default function CriacaoUsuarioScreen({ navigation }) {
             value={email}
             keyboardType="email-address"
             autoCapitalize="none"
-            onChangeText={setEmail}
+            onChangeText={(texto) => setEmail(texto)}
           />
         </View>
 
@@ -117,10 +147,11 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
   },
   headerContainer: {
-    marginBottom: 28,
+    marginTop: '15%',
+    marginBottom: '12%',
   },
   texto: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "700",
     color: "#1A202C",
     marginBottom: 8,
@@ -180,7 +211,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 20,
+    marginTop: 15,
     shadowColor: "#2563EB",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
@@ -196,7 +227,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontSize: 16,
     color: '#c30000',
-    //backgroundColor: '#FEE2E2',
     padding: 10,
   },
 });

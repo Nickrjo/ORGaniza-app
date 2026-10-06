@@ -32,14 +32,14 @@ export default function CardUsuario(props) {
           </View>
 
           <View style={styles.iconesContainer}>
-           
+
             {/*icone editar*/}
-            <TouchableOpacity style={styles.botao} activeOpacity={0.8} onPress={() => navigation.navigate('Detalhes de Usuario', {estado: 'editar', idUsuario: props.id})} >
+            <TouchableOpacity style={styles.botao} activeOpacity={0.8} onPress={() => navigation.navigate('Detalhes de Usuario', { estado: 'editar', idUsuario: props.id })} >
               <Image style={styles.iconeEditar} source={require('../../assets/icone-editar.png')} />
             </TouchableOpacity>
-           
+
             {/*icone excluir*/}
-            <TouchableOpacity style={styles.botao}>
+            <TouchableOpacity style={styles.botao} onPress={() => navigation.navigate('Detalhes de Usuario', { estado: 'excluir', idUsuario: props.id })}>
               <Image style={styles.iconeExcluir} source={require('../../assets/icone-lata-de-lixo.png')} />
             </TouchableOpacity>
 

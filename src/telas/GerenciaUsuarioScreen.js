@@ -1,25 +1,29 @@
 //só Gerentes acessam
 
-import { Text, TextInput, StyleSheet, TouchableOpacity, Image, View, } from "react-native";
-import { useState, useEffect } from "react";
+import { Text, TextInput, StyleSheet, TouchableOpacity, Image, View } from "react-native";
+import { useState, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import { Picker } from '@react-native-picker/picker'
 
 import { usuarioService } from "../services/UsuarioService";
 import CardUsuario from "../componentes/CardUsuario";
 import { ScrollView } from "react-native";
 import { mascaraCPF } from "../componentes/OperacoesCPF";
+import { ActivityIndicator } from "react-native";
 
 export default function GerenciaUsuarioScreen({ navigation }) {
   const [pesquisa, setPesquisa] = useState('');
   const [filtro, setFiltro] = useState('');
   const [resultadoBusca, setResultadoBusca] = useState([]); //inicia como array vazio
   const [carregando, setCarregando] = useState(true);
-  const [mensagem, setMensagem] = useState('');
+  const [feedback, setFeedback] = useState('');
 
-  // carregar Usuarios assim que a página carrega
-  useEffect(() => {
-    carregarTodosUsuarios();
-  }, []);
+  // atualiza lista de usuarios toda vez que o foco vai pra essa tela
+  useFocusEffect(
+    useCallback(() => {
+      carregarTodosUsuarios();
+    }, [])
+  );
 
   async function carregarTodosUsuarios() {
     setCarregando(true);
@@ -49,10 +53,10 @@ export default function GerenciaUsuarioScreen({ navigation }) {
       if (filtro === 'nome') {
         resultados = await usuarioService.buscarUsuarioNome(texto);
       }
-      else if (filtro === 'cpf') { 
+      else if (filtro === 'cpf') {
         resultados = await usuarioService.buscarUsuarioPorCpf(texto);
       }
-      else if (filtro === 'cargo') { 
+      else if (filtro === 'cargo') {
         resultados = await usuarioService.buscarUsuarioCargo(texto);
       }
       else if (filtro === 'email') {
@@ -69,6 +73,8 @@ export default function GerenciaUsuarioScreen({ navigation }) {
     } catch (error) {
       console.error("Erro na busca:", error);
       setResultadoBusca([]);
+    } finally {
+      setCarregando(false);
     }
 
   }
@@ -80,38 +86,48 @@ export default function GerenciaUsuarioScreen({ navigation }) {
         <Text style={styles.titulo}>Gerenciamento de Usuários</Text>
         <Text style={styles.subtitulo}>Pesquise, filtre e gerencie</Text>
       </View>
+      <View style={styles.containerPesquisaCriacao}>
 
-      <View style={styles.containerInput}>
-        <TextInput
-          placeholder={`Buscar por ${filtro}`}
-          placeholderTextColor='#8A92A6'
-          value={pesquisa}
-          onChangeText={(texto) => {
-            
-            let textoFormatado = texto;
-            if (filtro === 'cpf'){
-              textoFormatado = mascaraCPF(texto);
-            }
-            
-            setPesquisa(textoFormatado);
-            if (!texto.trim()) {
-              carregarTodosUsuarios(); // Recarrega todos ao apagar a busca
-            } else {
-              pesquisaUsuario(textoFormatado); //pesquisa a medida q o usu digita
-            }
-          }}
-          onSubmitEditing={() => pesquisaUsuario(pesquisa)}
-          autoCapitalize="none"
-          returnKeyType="search" //pra car a lupa no teclando
-          maxLength={filtro === 'cpf' ? 14 : undefined} // se filtro for cpf, max de digitos 14, se n ilimitado
-          keyboardType={filtro === 'cpf' ? 'numeric' : 'default' }
-          style={styles.textoInput}>
-        </TextInput>
+
+        <View style={styles.containerInput}>
+          <TextInput
+            placeholder={`Buscar por ${filtro}`}
+            placeholderTextColor='#8A92A6'
+            value={pesquisa}
+            onChangeText={(texto) => {
+
+              let textoFormatado = texto;
+              if (filtro === 'cpf') {
+                textoFormatado = mascaraCPF(texto);
+              }
+
+              setPesquisa(textoFormatado);
+              if (!texto.trim()) {
+                carregarTodosUsuarios(); // Recarrega todos ao apagar a busca
+              } else {
+                pesquisaUsuario(textoFormatado); //pesquisa a medida q o usu digita
+              }
+            }}
+            onSubmitEditing={() => pesquisaUsuario(pesquisa)}
+            autoCapitalize="none"
+            returnKeyType="search" //pra car a lupa no teclando
+            maxLength={filtro === 'cpf' ? 14 : undefined} // se filtro for cpf, max de digitos 14, se n ilimitado
+            keyboardType={filtro === 'cpf' ? 'numeric' : 'default'}
+            style={styles.textoInput}>
+          </TextInput>
+
+        </View>
+
+        {/*BOTÃO DE CRIAÇÃO DE USUARIOS, LEVA PARA TELA CRIACAO USUARIO*/}
+        <View style={styles.containerBotaoCriarUsuario}>
+          <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.navigate('Criacao de Usuario')}>
+            <Text style={styles.textoBotaoCriarUsuario}>+</Text>
+          </TouchableOpacity>
+        </View>
+
       </View>
 
-      <Text style={styles.mensagem}>{mensagem}</Text>
-
-      {/*parte do filtrar e picker */}
+      {/*filtro dropdown */}
 
       {/*o wrapper coloca o texto e a combobox uma do lado da outra*/}
       <View style={styles.filtroWrapper}>
@@ -120,7 +136,10 @@ export default function GerenciaUsuarioScreen({ navigation }) {
         <View style={styles.pickerContainer}>
           <Picker
             selectedValue={filtro}
-            onValueChange={(itemValue) => { setFiltro(itemValue); pesquisaUsuario(pesquisa, itemValue) }}
+            onValueChange={(itemValue) => {
+              setFiltro(itemValue);
+              pesquisaUsuario(pesquisa, itemValue)
+            }}
             dropdownIconColor='#002257'
             style={styles.picker}>
 
@@ -133,57 +152,57 @@ export default function GerenciaUsuarioScreen({ navigation }) {
 
           </Picker>
         </View>
-
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      {/*Se o feedback existir, mostra na tela, se n, null*/}
+      {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
 
-        {/*percorre a lista e preenche tudinho*/}
-        {resultadoBusca.map((user) => (
-          <CardUsuario
-            key={user.id}
-            nome={user.nome}
-            cpf={user.cpf}
-            cargo={user.cargo}
-            email={user.email}
-            isAtivo={user.isAtivo} />
-        ))}
+      {/*CARREGAMENTO, se carreganto tiver true: mostrando a lista, se false: ta carregando*/}
+      {carregando ?
+        (<ActivityIndicator
+          size='large'
+          color='#002257'
+          style={styles.carregamento} />) : (
+
+          <ScrollView contentContainerStyle={styles.scrollContainer}>
+
+            {/*percorre a lista e preenche tudinho*/}
+            {resultadoBusca.map((user) => (
+              <CardUsuario
+                key={user.id}
+                nome={user.nome}
+                cpf={user.cpf}
+                cargo={user.cargo}
+                email={user.email}
+                isAtivo={user.isAtivo} />
+            ))}
 
 
-        {/*Se pesquisar e n achar*/}
-        {resultadoBusca.length === 0 && pesquisa.length > 0 && (
-          <Text style={styles.textoVazio}>Nenhum usuário encontrado.</Text>
+            {/*Se pesquisar e n achar*/}
+            {resultadoBusca.length === 0 && pesquisa.length > 0 && (
+              <Text style={styles.textoVazio}>Nenhum usuário encontrado.</Text>
+            )}
+
+
+          </ScrollView>
         )}
 
-
-      </ScrollView>
-
-
-      <TouchableOpacity
-        style={styles.containerBotaoFlutuante}
-        activeOpacity={0.8}
-        onPress={() => navigation.navigate('Criacao de Usuario')}>
-
-        <Text style={styles.textoBotaoFlutuante}>+</Text>
-
-      </TouchableOpacity>
-
-    </View>
+    </View >
   )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F6F9', // Fundo cinza bem claro e moderno
+    backgroundColor: '#F4F6F9', // Fundo cinza bem claro
   },
   header: {
-    marginTop: 50,
+    marginTop: '20%',
     marginHorizontal: 20,
-    marginBottom: 10,
+    marginBottom: 15,
   },
   titulo: {
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: '800',
     color: '#002257',
     letterSpacing: -0.5,
@@ -193,12 +212,15 @@ const styles = StyleSheet.create({
     color: '#6C757D',
     marginTop: 4,
   },
+
   containerInput: {
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
-    height: 50,
-    marginHorizontal: 20,
-    marginTop: 10,
+    height: 45,
+    flex: 1,
+    marginLeft: 20,
+    marginRight: 10,
+
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -251,37 +273,50 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
   },
-  containerBotaoFlutuante: {
+  containerPesquisaCriacao: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 20,
+    marginTop: 10,
+
+  },
+  textoBotaoCriarUsuario: {
+    color: '#fff',
+    padding: 5,
+    margin: 3,
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginTop: -2 //pra centralizar mais o +
+
+  },
+  containerBotaoCriarUsuario: {
+    height: 50,
+    width: 50,
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'absolute',
-    right: '8%',
-    bottom: '10%',
     backgroundColor: '#002257',
-    borderRadius: 30,
-    width: 60,
-    height: 60,
-    // Sombra destacada no botão (ios e android)
+    marginHorizontal: 5,
+    marginVertical: 10,
+    padding: 6,
+    borderRadius: 12,
+
     shadowColor: '#002257',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  textoBotaoFlutuante: {
-    fontSize: 28,
-    fontWeight: '400',
-    color: '#02EEFF',
-    lineHeight: 32,
-  },
-  mensagem:{
+  feedback: {
     justifyContent: 'center',
-    fontSize: 14,
-    fontWeight: 500,
-    padding: 7, 
+    fontSize: 12,
+    fontWeight: 'bold',
+    padding: 5,
     marginLeft: 21,
-    marginTop: 6,
+    marginTop: 4,
     color: '#c30000',
+  },
+  carregamento: {
+    margin: 40
   },
 });
 

@@ -1,9 +1,9 @@
 import { db } from './firebase';
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, deleteDoc, getDoc} from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, deleteDoc, getDoc, setDoc } from 'firebase/firestore';
 
 import { limparCpf, validarCpf } from '../componentes/OperacoesCPF';
 
-export const usuariosCollection = collection(db, 'usuarios');
+const usuariosCollection = collection(db, 'usuarios');
 
 
 export const usuarioService = {
@@ -11,27 +11,29 @@ export const usuarioService = {
   async adicionarUsuario(cpf, nome, email, cargo, isAtivo) {
     try {
 
-      //p/ ter certeza q tá tudo padronizado
-      nome = nome.toUpperCase();
-      cargo = cargo.toUpperCase();
-
       if (!validarCpf(cpf)) {
-        console.log('CPF inválido! Tente novamente ');
-        return;
+        throw new Error('CPF informado é inválido.');
       }
+
+      //p/ ter certeza q tá tudo padronizado
+      const nomeFormatado = String(nome).toUpperCase();
+      const cargoFormatado = String(cargo).toUpperCase();
 
       const cpfLimpo = limparCpf(cpf);
 
-      const usuarioNovo = await addDoc(usuariosCollection, {
+      //settando o id para cpfLimpo
+      const usuarioRef = doc(usuariosCollection, cpfLimpo);
+
+      await setDoc(usuarioRef, {
         id: cpfLimpo,
         cpf: cpf,
-        nome: nome,
+        nome: nomeFormatado,
         email: email,
         isAtivo: isAtivo,
-        cargo: cargo
+        cargo: cargoFormatado
       });
-      console.log('Usuario criado com id: ', usuarioNovo.id);
-      return usuarioNovo.id;
+      console.log('Usuario criado com id: ', cpfLimpo);
+      return cpfLimpo;
 
     } catch (error) {
       console.error('Erro ao adicionar usuario: ', error);
@@ -47,12 +49,12 @@ export const usuarioService = {
 
       if (resultado.empty) {
         console.log('Nenhum registro de usuário com esse cpf.');
-        return null;
+        return [];
       }
 
-      
+
       //precisa sempre retornar um array
-      return resultado.docs.map (doc => ({
+      return resultado.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       }));
@@ -67,7 +69,6 @@ export const usuarioService = {
     try {
 
       nome = nome.toUpperCase();
-      console.log(nome);
 
       const q = query(usuariosCollection, where('nome', '==', nome));
       const listaResultados = await getDocs(q);
@@ -143,10 +144,10 @@ export const usuarioService = {
       let isAtivo;
       status = status.toUpperCase();
       status = status.trim();
-      
-      if (status === 'ATIVO' || status === 'ATIVA') 
+
+      if (status === 'ATIVO' || status === 'ATIVA')
         isAtivo = true;
-      else if (status === 'INATIVO' || status === 'INATIVA') 
+      else if (status === 'INATIVO' || status === 'INATIVA')
         isAtivo = false;
       else {
         return;

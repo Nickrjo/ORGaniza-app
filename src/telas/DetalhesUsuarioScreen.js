@@ -20,12 +20,12 @@ export default function CriacaoUsuarioScreen({ navigation }) {
 
   //acessando os parametros passados do usuario
   const route = useRoute();
-  const {idUsuario} = route.params || {}; //recebe os parametros com tratamento de exceção (vazio)
-  const {estado} = route.params || {};
+  const { idUsuario } = route.params || {}; //recebe os parametros com tratamento de exceção (vazio)
+  const { estado } = route.params || {};
 
-  
 
- 
+
+
 
   function salvarAlteracoes() {
 
@@ -81,7 +81,7 @@ export default function CriacaoUsuarioScreen({ navigation }) {
         <Picker style={styles.selectContainer} selectedValue={isAtivo} onValueChange={(itemValue) => setIsAtivo(itemValue)} enabled={isEditavel}>
           <Picker.Item style={styles.select} label="Selecione um status" value='' />
           <Picker.Item style={styles.select} label="Ativo" value='true' />
-          <Picker.Item style={styles.select} label="Desativado" value='false' />
+          <Picker.Item style={styles.select} label="Inativo" value='false' />
         </Picker>
 
       </View>
