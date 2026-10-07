@@ -1,4 +1,4 @@
-import { Text, View, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text, View, TextInput, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
@@ -15,11 +15,14 @@ export default function CriacaoUsuarioScreen({ navigation }) {
   const [isEditavel, setIsEditavel] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [usuarioAtual, setUsuarioAtual] = useState([]);
+  const [modalVisivel, setModalVisivel] = useState(false);
+
 
   //acessando os parametros passados do usuario
   const route = useRoute();
-  const { cpfUsuario } = route.params || {}; //recebe os parametros com tratamento de exceção (vazio)
-  const { estado } = route.params || {};
+  const { estado, cpfUsuario } = route.params || {}; //recebe os parametros com tratamento de exceção (vazio)
+  console.log("PARAMS RECEBIDOS:", route.params);
+
 
   useFocusEffect(
     useCallback(() => {
@@ -27,68 +30,80 @@ export default function CriacaoUsuarioScreen({ navigation }) {
         carregarUsuario();
       }
 
-      if (estado === 'editar') setIsEditavel(true);
-      
+      if (estado === 'editar') {
+        setIsEditavel(true);
+      }
       else if (estado === 'excluir') {
-        setIsEditavel(false);
-
-        //chama janelinha de confirmação de exclusao
-        //se sim -> deletarUsuario()
-        //se n -> siar janelinha ainda sem poder editar, estado vira 'ler'
+        mostrarPopup();
       }
       else if (estado === 'ler') {
         setIsEditavel(false);
       }
-      
-    }, [cpfUsuario])
+
+    }, [cpfUsuario, estado])
   );
 
-  async function carregarUsuario(){
+  async function carregarUsuario() {
 
     const resultado = await usuarioService.buscarUsuarioPorCpf(cpfUsuario); ///retorna Array
 
     // pega o primeiro item(obj) do array
     const usuario = (Array.isArray(resultado) ? resultado[0] : resultado);
-    
+
 
     if (usuario) {
       setUsuarioAtual(usuario);
       setNome(usuario.nome);
       setEmail(usuario.email);
       setCpf(usuario.cpf);
-      setIsAtivo(usuario.isAtivo);
+      setIsAtivo(String(usuario.isAtivo));
       setCargo(usuario.cargo);
     }
   }
   async function salvarAlteracoes() {
-    
+
     try {
       const alteracoes = {
-      nome: nome,
-      cpf: cpf,
-      email: email,
-      cargo: cargo,
-      isAtivo: isAtivo,
+        nome: nome,
+        email: email,
+        cargo: cargo,
+        isAtivo: isAtivo,
       };
 
-      if (cpf === usuarioAtual.cpf && nome === usuarioAtual.nome && email === usuarioAtual.email && isAtivo === usuarioAtual.isAtivo && cargo === usuarioAtual.cargo) {
+      if (nome === usuarioAtual.nome && email === usuarioAtual.email && isAtivo === usuarioAtual.isAtivo && cargo === usuarioAtual.cargo) {
         setFeedback('Nenhum dado alterado. Tente novamente');
         return;
       }
-      
-      const usuarioId = limparCpf(usuarioAtual.cpf);
 
-      await usuarioService.editarUsuario(usuarioId, alteracoes);
+      const idUsuario = limparCpf(cpfUsuario);
+
+      await usuarioService.editarUsuario(idUsuario, alteracoes);
+      carregarUsuario();
       setFeedback('Mudancas salvas com sucesso');
       setIsEditavel(false);
-    
+
     } catch (error) {
-      console.error('Erro ao editar usuário')
-      throw;
+      console.error('Erro ao editar usuário: ', error)
+      throw error;
     }
-    
+
   }
-  function deletarUsuario(){}
+
+  function mostrarPopup() {
+    setIsEditavel(false);
+    setModalVisivel(true);
+  }
+  async function deletarUsuario() {
+    try {
+      await usuarioService.excluirUsuario(usuarioAtual.id);
+      console.log('Usuario deletado com sucesso!');
+      setModalVisivel(false);
+      navigation.goBack();
+    } catch (error) {
+      console.error('Erro ao excluir usuário: ', error);
+      setFeedback('Erro ao excluir usuário.');
+    }
+  }
 
 
 
@@ -99,6 +114,33 @@ export default function CriacaoUsuarioScreen({ navigation }) {
         <Text style={styles.titulo}>Detalhes do usuario</Text>
         <Text style={styles.subtitulo}>Edite, verfique ou exclua dados do Usuário</Text>
       </View>
+
+      {/*JABELHINHA POPUP -> MODAL*/}
+      <Modal
+        animationType='fade'
+        transparent={true}
+        visible={modalVisivel}
+        onRequestClose={() => setModalVisivel(false)} //caso usuario aperte no botao de voltar do cel, n fecha o app todo
+      >
+        <View style={styles.fundoModal}>
+          <View style={styles.caixaModal}>
+
+            <Text style={styles.tituloModal}>Confirmação de exlcusão</Text>
+            <Text style={styles.corpoModal}>Realmente deseja excluir Usuário?</Text>
+
+            <View style={styles.botaoModalContainer}>
+              <TouchableOpacity style={styles.botaoModal} onPress={deletarUsuario}>
+                <Text style={styles.botaoModalTexto}>Sim</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.botaoModal} onPress={() => { setModalVisivel(false); setIsEditavel(false); }}>
+                <Text style={styles.botaoModalTexto}>Não</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+      </Modal>
 
       <View style={styles.formContainer}>
 
@@ -113,6 +155,7 @@ export default function CriacaoUsuarioScreen({ navigation }) {
           </TextInput>
         </View>
 
+        {/*REGRA DE NEGOCIO: N PODE EDITAR O CPF */}
         <View style={styles.inputContainer}>
           <Text style={styles.tituloInput}>CPF</Text>
           <TextInput
@@ -122,8 +165,8 @@ export default function CriacaoUsuarioScreen({ navigation }) {
             maxLength={14}
             keyboardType='numeric'
             autoCapitalize='none'
-            onChangeText={(texto) => setCpf(texto)}
-            editable={isEditavel}>
+            editable={false}
+            onChangeText={(texto) => setCpf(texto)}>
           </TextInput>
         </View>
 
@@ -140,18 +183,18 @@ export default function CriacaoUsuarioScreen({ navigation }) {
           </TextInput>
         </View>
 
-        
+
         <View style={styles.inputContainer}>
           <Text style={styles.tituloInput}>Cargo</Text>
           <View style={styles.pickerContainer}>
-            <Picker 
-            style={styles.picker} 
-            selectedValue={cargo} 
-            onValueChange={(itemValue) => setCargo(itemValue)} 
-            enabled={isEditavel}>
-              <Picker.Item label='Selecione um cargo' value='' style={styles.pickerItem}/> {/*maioria dos styles n funciona no .item*/}
-              <Picker.Item label='Gerente' value='GERENTE' style={styles.pickerItem}/>
-              <Picker.Item label='Funcionario' value='FUNCIONARIO' style={styles.pickerItem}/>
+            <Picker
+              style={styles.picker}
+              selectedValue={cargo}
+              onValueChange={(itemValue) => setCargo(itemValue)}
+              enabled={isEditavel}>
+              <Picker.Item label='Selecione um cargo' value='' style={styles.pickerItem} /> {/*maioria dos styles n funciona no .item*/}
+              <Picker.Item label='Gerente' value='GERENTE' style={styles.pickerItem} />
+              <Picker.Item label='Funcionario' value='FUNCIONARIO' style={styles.pickerItem} />
             </Picker>
           </View>
         </View>
@@ -159,36 +202,36 @@ export default function CriacaoUsuarioScreen({ navigation }) {
         <View style={styles.inputContainer}>
           <Text style={styles.tituloInput}>Status</Text>
           <View style={styles.pickerContainer}>
-            <Picker 
-            style={styles.picker} 
-            selectedValue={isAtivo} 
-            dropdownIconColor='#4A5568'
-            onValueChange={(itemValue) => setIsAtivo(itemValue)} 
-            enabled={isEditavel}>
-              <Picker.Item label='Selecione um Status' value='' style={styles.pickerItem}/>
-              <Picker.Item label='Ativo' value='true' style={styles.pickerItem}/>
-              <Picker.Item label='Inativo' value='false' style={styles.pickerItem}/>
+            <Picker
+              style={styles.picker}
+              selectedValue={isAtivo}
+              dropdownIconColor='#4A5568'
+              onValueChange={(itemValue) => setIsAtivo(itemValue)}
+              enabled={isEditavel}>
+              <Picker.Item label='Selecione um Status' value='' style={styles.pickerItem} />
+              <Picker.Item label='Ativo' value='true' style={styles.pickerItem} />
+              <Picker.Item label='Inativo' value='false' style={styles.pickerItem} />
             </Picker>
           </View>
         </View>
 
       </View>
-      
-      <Text style={styles.tituloInput}>{feedback}</Text>
+
+      <Text style={styles.feedback}>{feedback}</Text>
 
       {/*BOTOES*/}
       <View style={styles.botaoWrapper}>
-      <TouchableOpacity style={styles.botao} onPress={() => setIsEditavel(!isEditavel)}>
-        <Text style={styles.botaoTexto}>Editar</Text>
-      </TouchableOpacity>
+        <TouchableOpacity style={styles.botao} onPress={() => setIsEditavel(!isEditavel)}>
+          <Text style={styles.botaoTexto}>Editar</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity style={styles.botao} onPress={salvarAlteracoes}>
-        <Text style={styles.botaoTexto}>Salvar</Text>
-      </TouchableOpacity>
+        <TouchableOpacity style={styles.botao} onPress={salvarAlteracoes}>
+          <Text style={styles.botaoTexto}>Salvar</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity style={styles.botao} onPress={deletarUsuario}>
-        <Text style={styles.botaoTexto}>Excluir</Text>
-      </TouchableOpacity>
+        <TouchableOpacity style={styles.botao} onPress={mostrarPopup}>
+          <Text style={styles.botaoTexto}>Excluir</Text>
+        </TouchableOpacity>
       </View>
 
     </View>
@@ -197,12 +240,11 @@ export default function CriacaoUsuarioScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, 
+    flex: 1,
     backgroundColor: '#F7FAFC',
   },
-  botaoWrapper:{
+  botaoWrapper: {
     width: '100%',
-
     flexDirection: 'row',
     alignContent: 'center',
     justifyContent: 'center'
@@ -212,7 +254,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2563EB',
     height: 50,
     width: 110,
-    padding: 10,
+    padding: 5,
     borderRadius: 20,
     margin: '2%',
     shadowColor: '#2563EB',
@@ -229,8 +271,9 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     paddingHorizontal: 24,
-    paddingVertical: 32,
-    marginBottom: 8,
+    paddingTop: 32,
+    paddingBottom: 10,
+    marginBottom: 10,
   },
   inputContainer: {
     marginBottom: 15,
@@ -254,7 +297,7 @@ const styles = StyleSheet.create({
     elevation: 2,
 
   },
-  tituloInput:{
+  tituloInput: {
     fontSize: 14,
     fontWeight: '600',
     color: '#4A5568',
@@ -293,7 +336,6 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     paddingHorizontal: 4,
     justifyContent: 'center', //vertical
-    
 
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
@@ -303,5 +345,73 @@ const styles = StyleSheet.create({
   },
   pickerItem: {
     fontSize: 14,
-  }
+  },
+  fundoModal: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  caixaModal: {
+    width: '85%',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5, // Sombra para Android
+  },
+  tituloModal: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FEE2E2',
+    borderRadius: 8,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    fontSize: 12,
+    fontWeight: 'bold',
+    marginBottom: 10,
+  },
+  corpoModal: {
+    textAlign: 'center',
+    padding: 8,
+    marginBottom: 20,
+    color: '#0F172A',
+    fontWeight: 'bold',
+    fontSize: 20
+  },
+  botaoModal: {
+    justifyContent: 'center',
+    backgroundColor: '#000',
+    height: 45,
+    width: 80,
+    padding: 10,
+    borderRadius: 10,
+    marginHorizontal: 15,
+    marginVertical: 8,
+    shadowColor: '#2563EB',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  botaoModalContainer: {
+    flexDirection: 'row',
+  },
+  botaoModalTexto: {
+    alignSelf: 'center',
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  feedback: {
+    fontSize: 15,
+    color: '#fe1f1f',
+    fontWeight: 'bold',
+    paddingHorizontal: 25,
+    marginBottom: 20,
+  },
+
 })

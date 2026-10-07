@@ -1,23 +1,19 @@
 
 import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-
 export default function CardUsuario(props) {
 
   const navigation = useNavigation();
+  console.log('Props recebidas no CardUsuario:', props);
 
   return (
-    <TouchableOpacity 
-      onPress={() => navigation.navigate('Detalhes de Usuario', {cpfUsuario: props.cpf, estado: 'ler'})}      
+    <TouchableOpacity
+      onPress={() => navigation.navigate('Detalhes de Usuario', { estado: 'ler', cpfUsuario: props.cpf })}
       style={styles.card}>
 
 
 
       <View style={styles.infoContainer}>
-
-        <View style={styles.fotoContainer}>
-          <Image style={styles.foto} source={{ uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSA9DiiryjRPXGItgMY6eFvYHhaKPkfCPkwbZf0FuYZ8w&s' }} />
-        </View>
 
         <View style={styles.headerCard}>
 
@@ -57,15 +53,6 @@ export default function CardUsuario(props) {
 }
 
 const styles = StyleSheet.create({
-  foto: {
-    width: 60,
-    height: 70,
-    marginRight: 9,
-    borderRadius: 5,
-  },
-  fotoContainer: {
-    justifyContent: 'center',
-  },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,

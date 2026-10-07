@@ -65,6 +65,30 @@ export const usuarioService = {
     }
   },
 
+  async buscarUsuarioPorId(id) {
+    try {
+
+      const q = query(usuariosCollection, where('id', '==', id));
+      const resultado = await getDocs(q);
+
+      if (resultado.empty) {
+        console.log('Nenhum registro de usuário com esse cpf.');
+        return [];
+      }
+
+
+      //precisa sempre retornar um array
+      return resultado.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+
+    } catch (error) {
+      console.error('Erro ao buscar usuário por id:', error);
+      throw error;
+    }
+  },
+
   async buscarUsuarioNome(nome) {
     try {
 
@@ -209,7 +233,6 @@ export const usuarioService = {
       throw error;
     }
   },
-
   async excluirUsuario(id) {
     try {
       const usuarioRef = doc(db, 'usuarios', id);
