@@ -7,7 +7,9 @@ export default function CardUsuario(props) {
   const navigation = useNavigation();
 
   return (
-    <View style={styles.card}>
+    <TouchableOpacity 
+      onPress={() => navigation.navigate('Detalhes de Usuario', {cpfUsuario: props.cpf, estado: 'ler'})}      
+      style={styles.card}>
 
 
 
@@ -34,12 +36,12 @@ export default function CardUsuario(props) {
           <View style={styles.iconesContainer}>
 
             {/*icone editar*/}
-            <TouchableOpacity style={styles.botao} activeOpacity={0.8} onPress={() => navigation.navigate('Detalhes de Usuario', { estado: 'editar', idUsuario: props.id })} >
+            <TouchableOpacity style={styles.botao} activeOpacity={0.8} onPress={() => navigation.navigate('Detalhes de Usuario', { estado: 'editar', cpfUsuario: props.cpf })} >
               <Image style={styles.iconeEditar} source={require('../../assets/icone-editar.png')} />
             </TouchableOpacity>
 
             {/*icone excluir*/}
-            <TouchableOpacity style={styles.botao} onPress={() => navigation.navigate('Detalhes de Usuario', { estado: 'excluir', idUsuario: props.id })}>
+            <TouchableOpacity style={styles.botao} onPress={() => navigation.navigate('Detalhes de Usuario', { estado: 'excluir', cpfUsuario: props.cpf })}>
               <Image style={styles.iconeExcluir} source={require('../../assets/icone-lata-de-lixo.png')} />
             </TouchableOpacity>
 
@@ -50,7 +52,7 @@ export default function CardUsuario(props) {
 
       </View>
 
-    </View>
+    </TouchableOpacity>
   );
 }
 

@@ -1,35 +1,95 @@
-import { Text, View, TextInput, StyleSheet, TouchableOpacity } from "react-native";
-import { useEffect, useState } from "react";
+import { Text, View, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
-import { useRoute } from "@react-navigation/native";
+import { useFocusEffect, useRoute } from '@react-navigation/native';
 
-import { usuarioService } from "../services/UsuarioService";
+import { usuarioService } from '../services/UsuarioService';
+import { limparCpf } from '../componentes/OperacoesCPF';
 
 export default function CriacaoUsuarioScreen({ navigation }) {
-
-  //carregar info do usuario em questão e botar nos text inputs
-  //achar um jeito de dar toggle em poder editar os text inputs
-  //chamar o usuarioService p/ salvar alteracoes
-
   const [nome, setNome] = useState('');
   const [cpf, setCpf] = useState('');
   const [email, setEmail] = useState('');
   const [cargo, setCargo] = useState('');
   const [isAtivo, setIsAtivo] = useState('');
   const [isEditavel, setIsEditavel] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [usuarioAtual, setUsuarioAtual] = useState([]);
 
   //acessando os parametros passados do usuario
   const route = useRoute();
-  const { idUsuario } = route.params || {}; //recebe os parametros com tratamento de exceção (vazio)
+  const { cpfUsuario } = route.params || {}; //recebe os parametros com tratamento de exceção (vazio)
   const { estado } = route.params || {};
 
+  useFocusEffect(
+    useCallback(() => {
+      if (cpfUsuario) {
+        carregarUsuario();
+      }
 
+      if (estado === 'editar') setIsEditavel(true);
+      
+      else if (estado === 'excluir') {
+        setIsEditavel(false);
 
+        //chama janelinha de confirmação de exclusao
+        //se sim -> deletarUsuario()
+        //se n -> siar janelinha ainda sem poder editar, estado vira 'ler'
+      }
+      else if (estado === 'ler') {
+        setIsEditavel(false);
+      }
+      
+    }, [cpfUsuario])
+  );
 
+  async function carregarUsuario(){
 
-  function salvarAlteracoes() {
+    const resultado = await usuarioService.buscarUsuarioPorCpf(cpfUsuario); ///retorna Array
 
+    // pega o primeiro item(obj) do array
+    const usuario = (Array.isArray(resultado) ? resultado[0] : resultado);
+    
+
+    if (usuario) {
+      setUsuarioAtual(usuario);
+      setNome(usuario.nome);
+      setEmail(usuario.email);
+      setCpf(usuario.cpf);
+      setIsAtivo(usuario.isAtivo);
+      setCargo(usuario.cargo);
+    }
   }
+  async function salvarAlteracoes() {
+    
+    try {
+      const alteracoes = {
+      nome: nome,
+      cpf: cpf,
+      email: email,
+      cargo: cargo,
+      isAtivo: isAtivo,
+      };
+
+      if (cpf === usuarioAtual.cpf && nome === usuarioAtual.nome && email === usuarioAtual.email && isAtivo === usuarioAtual.isAtivo && cargo === usuarioAtual.cargo) {
+        setFeedback('Nenhum dado alterado. Tente novamente');
+        return;
+      }
+      
+      const usuarioId = limparCpf(usuarioAtual.cpf);
+
+      await usuarioService.editarUsuario(usuarioId, alteracoes);
+      setFeedback('Mudancas salvas com sucesso');
+      setIsEditavel(false);
+    
+    } catch (error) {
+      console.error('Erro ao editar usuário')
+      throw;
+    }
+    
+  }
+  function deletarUsuario(){}
+
 
 
   return (
@@ -37,65 +97,99 @@ export default function CriacaoUsuarioScreen({ navigation }) {
 
       <View style={styles.headerContainer}>
         <Text style={styles.titulo}>Detalhes do usuario</Text>
+        <Text style={styles.subtitulo}>Edite, verfique ou exclua dados do Usuário</Text>
       </View>
 
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.inputTexto}
-          placeholder="nome"
-          value={nome}
-          onChangeText={setNome}
-          editable={isEditavel}>
-        </TextInput>
+      <View style={styles.formContainer}>
 
-        <TextInput
-          style={styles.inputTexto}
-          placeholder="CPF"
-          value={cpf}
-          onChangeText={setCpf}
-          editable={isEditavel}>
+        <View style={styles.inputContainer}>
+          <Text style={styles.tituloInput}>Nome</Text>
+          <TextInput
+            style={styles.input}
+            value={nome}
+            placeholderTextColor='#A0AEC0'
+            onChangeText={(texto) => setNome(texto)}
+            editable={isEditavel}>
+          </TextInput>
+        </View>
 
-        </TextInput>
-        <TextInput
-          style={styles.inputTexto}
-          placeholder="cargo"
-          value={cargo}
-          onChangeText={setCargo}
-          editable={isEditavel}>
+        <View style={styles.inputContainer}>
+          <Text style={styles.tituloInput}>CPF</Text>
+          <TextInput
+            style={styles.input}
+            value={cpf}
+            placeholderTextColor='#A0AEC0'
+            maxLength={14}
+            keyboardType='numeric'
+            autoCapitalize='none'
+            onChangeText={(texto) => setCpf(texto)}
+            editable={isEditavel}>
+          </TextInput>
+        </View>
 
-        </TextInput>
-        <TextInput
-          style={styles.inputTexto}
-          placeholder="email"
-          value={email}
-          onChangeText={setEmail}
-          editable={isEditavel}>
-        </TextInput>
+        <View style={styles.inputContainer}>
+          <Text style={styles.tituloInput}>E-mail</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            placeholderTextColor='#A0AEC0'
+            keyboardType='email-address'
+            autoCapitalize='none'
+            onChangeText={(texto) => setEmail(texto)}
+            editable={isEditavel}>
+          </TextInput>
+        </View>
 
-        <Picker style={styles.selectContainer} selectedValue={cargo} onValueChange={(itemValue) => setCargo(itemValue)} enabled={isEditavel}>
-          <Picker.Item style={styles.select} label="Selecione um cargo" value='' />
-          <Picker.Item style={styles.select} label="Gerente" value='GERENTE' />
-          <Picker.Item style={styles.select} label="Funcionario" value='FUNCIONARIO' />
-        </Picker>
+        
+        <View style={styles.inputContainer}>
+          <Text style={styles.tituloInput}>Cargo</Text>
+          <View style={styles.pickerContainer}>
+            <Picker 
+            style={styles.picker} 
+            selectedValue={cargo} 
+            onValueChange={(itemValue) => setCargo(itemValue)} 
+            enabled={isEditavel}>
+              <Picker.Item label='Selecione um cargo' value='' style={styles.pickerItem}/> {/*maioria dos styles n funciona no .item*/}
+              <Picker.Item label='Gerente' value='GERENTE' style={styles.pickerItem}/>
+              <Picker.Item label='Funcionario' value='FUNCIONARIO' style={styles.pickerItem}/>
+            </Picker>
+          </View>
+        </View>
 
-        <Picker style={styles.selectContainer} selectedValue={isAtivo} onValueChange={(itemValue) => setIsAtivo(itemValue)} enabled={isEditavel}>
-          <Picker.Item style={styles.select} label="Selecione um status" value='' />
-          <Picker.Item style={styles.select} label="Ativo" value='true' />
-          <Picker.Item style={styles.select} label="Inativo" value='false' />
-        </Picker>
+        <View style={styles.inputContainer}>
+          <Text style={styles.tituloInput}>Status</Text>
+          <View style={styles.pickerContainer}>
+            <Picker 
+            style={styles.picker} 
+            selectedValue={isAtivo} 
+            dropdownIconColor='#4A5568'
+            onValueChange={(itemValue) => setIsAtivo(itemValue)} 
+            enabled={isEditavel}>
+              <Picker.Item label='Selecione um Status' value='' style={styles.pickerItem}/>
+              <Picker.Item label='Ativo' value='true' style={styles.pickerItem}/>
+              <Picker.Item label='Inativo' value='false' style={styles.pickerItem}/>
+            </Picker>
+          </View>
+        </View>
 
       </View>
+      
+      <Text style={styles.tituloInput}>{feedback}</Text>
 
-
-      <TouchableOpacity style={styles.botaoContainer} onPress={() => setIsEditavel(!isEditavel)}>
+      {/*BOTOES*/}
+      <View style={styles.botaoWrapper}>
+      <TouchableOpacity style={styles.botao} onPress={() => setIsEditavel(!isEditavel)}>
         <Text style={styles.botaoTexto}>Editar</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.botaoContainer} onPress={() => salvarAlteracoes}>
+      <TouchableOpacity style={styles.botao} onPress={salvarAlteracoes}>
         <Text style={styles.botaoTexto}>Salvar</Text>
       </TouchableOpacity>
 
-
+      <TouchableOpacity style={styles.botao} onPress={deletarUsuario}>
+        <Text style={styles.botaoTexto}>Excluir</Text>
+      </TouchableOpacity>
+      </View>
 
     </View>
   )
@@ -103,51 +197,69 @@ export default function CriacaoUsuarioScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, backgroundColor: '#fff', height: '100%', width: '100%', alignContent: 'center', justifyContent: 'center'
+    flex: 1, 
+    backgroundColor: '#F7FAFC',
   },
-  botaoContainer: {
-    backgroundColor: '#000',
+  botaoWrapper:{
+    width: '100%',
+
+    flexDirection: 'row',
     alignContent: 'center',
+    justifyContent: 'center'
+  },
+  botao: {
     justifyContent: 'center',
+    backgroundColor: '#2563EB',
+    height: 50,
+    width: 110,
     padding: 10,
-    borderRadius: 30,
-    margin: '15%',
+    borderRadius: 20,
+    margin: '2%',
+    shadowColor: '#2563EB',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
   },
   botaoTexto: {
     alignSelf: 'center',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#fff',
   },
+  formContainer: {
+    paddingHorizontal: 24,
+    paddingVertical: 32,
+    marginBottom: 8,
+  },
   inputContainer: {
-    alignContent: 'center',
-    margin: 10,
-    minWidth: '85%',
-    alignSelf: 'center',
-
+    marginBottom: 15,
   },
-  inputTexto: {
-    fontSize: 16,
+  input: {
+    fontSize: 14,
     margin: 6,
-    padding: 10,
-    fontStyle: 'italic',
-    color: '#606060',
+    padding: 4,
+    backgroundColor: '#fff', //sem isso o elevation bugga
+    height: 45,
+    paddingHorizontal: 16,
+    color: '#2D3748',
+    borderRadius: 12,
+    borderColor: '#E2E8F0',
+    borderWidth: 1,
 
-    borderRadius: 5,
-    borderColor: '#2a8aff',
-    borderBottomWidth: 2,
-    /*shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,*/
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
 
   },
-  texto: {
-    fontSize: 18,
-    fontStyle: 'italic',
-    textAlign: 'center',
-    fontWeight: 'bold',
-    fontFamily: 'serif',
-
+  tituloInput:{
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4A5568',
+    marginBottom: 3,
+    marginLeft: 10,
   },
   titulo: {
     fontSize: 24,
@@ -155,18 +267,41 @@ const styles = StyleSheet.create({
     color: '#002257',
     letterSpacing: -0.5,
   },
+  subtitulo: {
+    fontSize: 15,
+    color: '#718096',
+    lineHeight: 22,
+    marginTop: 8,
+    marginLeft: 2,
+  },
   headerContainer: {
-    padding: '5%',
-    margin: '5%',
+    marginHorizontal: 24,
+    marginTop: '20%',
+    marginBottom: '2%',
   },
-  selectContainer: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    marginBottom: 15,
+  picker: {
+    height: 47,
+    width: '100%',
   },
-
-  select: {
+  pickerContainer: {
+    backgroundColor: '#FFFFFF',
+    marginTop: 8,
     height: 50,
+    marginHorizontal: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 4,
+    justifyContent: 'center', //vertical
+    
+
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
+  pickerItem: {
+    fontSize: 14,
+  }
 })

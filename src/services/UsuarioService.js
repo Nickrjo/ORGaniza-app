@@ -199,7 +199,7 @@ export const usuarioService = {
       if (novosDados.nome) novosDados.nome = novosDados.nome.toUpperCase();
       if (novosDados.cargo) novosDados.cargo = novosDados.cargo.toUpperCase();
 
-      const usuarioRef = doc(db, 'usuarios', id)
+      const usuarioRef = doc(db, 'usuarios', id);
       await updateDoc(usuarioRef, novosDados);
       console.log('Usuário atualizado com sucesso!');
 
