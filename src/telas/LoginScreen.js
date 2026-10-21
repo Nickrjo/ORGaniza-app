@@ -60,6 +60,8 @@ export default function LoginScreen({ navigation }) {
   )
 }
 
+//para debugar substitua "onPress={validarLogin}" por "onPress={() => navigation.navigate('AreaLogada')}"
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
