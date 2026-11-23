@@ -1,21 +1,49 @@
-import { View, Text, StyleSheet, TouchableOpacity, FlatList } from "react-native"; 
+import { View, Text, StyleSheet, TextInput, FlatList } from "react-native"; 
 import CardServiços from "../componentes/CardServiços";
+import { useState, useCallback } from "react";
+
+import { useFocusEffect } from "@react-navigation/native";
+import { servicoService } from "../services/ServicoService";
+import { ActivityIndicator } from "react-native";
 
 export default function InicioFuncionarioScreen() {
-   const JOBS = [
-    { id: '1', cpf: '400.289.229-52', data: '07/09', hora: '13:45', local: 'R. Morais e Silva, 40', imagem: { uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqsPxUCn3pCyc4exD3d0jZyREmVvfB06GaoIPucVsRuWgbhonXSXg8EZp9&s=10' } },
-    { id: '2', cpf: '777.007.171-67', data: '17/11', hora: '17:20', local: 'Av. Maracanã, 987', imagem: { uri: 'https://uploads.portas.com.br/2026/06/Modelo-de-Casa-Simples.png' } },
-    { id: '3', cpf: '616.696.636-61', data: '20/10', hora: '20:00', local: 'Av. Maracanã, 987', imagem: { uri: 'https://images.unsplash.com/photo-1603833665858-e61d17a86224?w=200' } },
-    { id: '4', cpf: '616.696.636-61', data: '29/02', hora: '14:20', local: 'Praia de Botafogo, 400', imagem: { uri: 'https://invexo.com.br/blog/wp-content/uploads/2021/06/Hamburgueria-da-Alf%C3%A2ndega-Ipanema.jpg' } },
-    { id: '5', cpf: '400.289.229-52', data: '09/07', hora: '13:45', local: 'Rua Lauro Müller, 116', imagem: { uri: 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0a/df/85/00/casa-de-festas.jpg?w=1200&h=-1&s=1' } },
-    { id: '7', cpf: '777.007.171-67', data: '17/11', hora: '17:20', local: 'Av. Pastor Martin Luther King Jr., 126', imagem: { uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS5ulibusLbO4wJMVwQ4UT-i8NDy6oyaRM9H8K-8tOSA8BY3ezxAvWPXb8&s=10' } },
-    { id: '8', cpf: '400.289.229-52', data: '20/10', hora: '20:00', local: 'Av. Dom Hélder Câmara, 5080', imagem: { uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS5ulibusLbO4wJMVwQ4UT-i8NDy6oyaRM9H8K-8tOSA8BY3ezxAvWPXb8&s=10' } },
-    { id: '9', cpf: '616.696.636-61', data: '29/02', hora: '14:20', local: 'R. Ana Barbosa, 47', imagem: { uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS5ulibusLbO4wJMVwQ4UT-i8NDy6oyaRM9H8K-8tOSA8BY3ezxAvWPXb8&s=10' } },
-    
-  ];
-  
-    const serviçosFiltrados = JOBS.filter( (jobs) => jobs.cpf.includes('616.696.636-61'));
-  
+    const [servicos, setServicos] = useState([]);
+   const [termoBusca, setTermoBusca] = useState('');
+   const [carregando, setCarregando] = useState(true);
+   
+   useFocusEffect(
+     useCallback(() => {
+       carregarServicos();
+     }, [])
+   );
+   
+   async function carregarServicos() {
+     setCarregando(true);
+   
+     try {
+       const todosServicos = await servicoService.listarServicos();
+   
+       setServicos(todosServicos || []);
+   
+     } catch (error) {
+       console.error("Erro ao carregar serviços:", error);
+       setServicos([]);
+   
+     } finally {
+       setCarregando(false);
+     }
+   }
+   
+   const servicosFiltrados = servicos.filter((servico) => {
+     const busca = termoBusca.toLowerCase().trim();
+   
+     return (
+       (servico.emailCliente || '').toLowerCase().includes(busca) ||
+       (servico.endereco || '').toLowerCase().includes(busca) ||
+       (servico.status || '').toLowerCase().includes(busca) ||
+       (servico.dataHora || '').toString().toLowerCase().includes(busca)
+     );
+   });
 //Quando validação de login estiver concluida, chame o cpf do funcionario dentro de "jobs.cpf.includes('')"
 
   return (
@@ -26,42 +54,54 @@ export default function InicioFuncionarioScreen() {
       </View>
 
         <View style={styles.CaixaDados}>
-          <View style={styles.Dados} >
-            <Text>Serviços Agendados</Text>
-            <Text style={styles.TextoDados}>10</Text>
-          </View>
-          <View style={styles.Dados} >
-            <Text>Serviços concluidos</Text>
-            <Text style={styles.TextoDados}>10</Text>
-          </View>
+                  <View style={styles.Dados} >
+                    <Text>Serviços agendados</Text>
+                    <Text style={styles.TextoDados}>10</Text>
+                  </View>
+                  <View style={styles.Dados} >
+                    <Text>Serviços concluidos</Text>
+                    <Text style={styles.TextoDados}>10</Text>
+                  </View>
         </View>
-
-      <View style={styles.grafico} >
-        <FlatList 
-                        data={serviçosFiltrados}
-                        keyExtractor={(item => item.id)}
-                        renderItem={({item}) => (<CardServiços cpf={item.cpf}
-                                                              data={item.data}
-                                                              hora={item.hora}
-                                                              local={item.local}/>)}
-                        ListEmptyComponent={
-                            <Text style={styles.textoListaVazia}>Não encontramos o Serviços pesquisado.</Text>
-                        }
+                
+                    
         
-                        contentContainerStyle={{paddingBottom: 20}}
-                        showsVerticalScrollIndicator={false}
-                        numColumns={0}
-                        />
-      </View>
-
-      <View style={styles.containerBotaoCriarUsuario}>
-        <TouchableOpacity activeOpacity={0.7}>
-            <Text style={styles.textoBotaoCriarUsuario}>Redefinir Senha</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  )
-}
+                <View style={styles.grafico}>
+                    {carregando ? (
+          <ActivityIndicator
+            size="large"
+            color="#002257"
+          />
+        ) : (
+          <View style={styles.card}>
+            <FlatList
+              data={servicosFiltrados}
+              keyExtractor={(item, index) =>
+                item.id?.toString() ||
+                `${item.emailCliente}-${item.dataHora}-${index}`
+              }
+              renderItem={({ item }) => (
+                <CardServiços
+                  emailCliente={item.emailCliente}
+                  dataHora={item.dataHora}
+                  endereco={item.endereco}
+                  status={item.status}
+                />
+              )}
+              ListEmptyComponent={
+                <Text style={styles.textoListaVazia}>
+                  Não encontramos o serviço pesquisado.
+                </Text>
+              }
+              contentContainerStyle={{ paddingBottom: 20 }}
+              showsVerticalScrollIndicator={false}
+            />
+          </View>
+        )}
+                </View>
+            </View>
+          )
+        }
 
 export const styles = StyleSheet.create({
   TextoDados: {
@@ -130,6 +170,17 @@ export const styles = StyleSheet.create({
       shadowOpacity: 0.04,
       shadowRadius: 8,
       elevation: 2,
+      alignItems: 'center',
+    },
+    card: {
+      width: '90%',
+      borderRadius: 18,
+      height: '40%',
+      padding: 0,
+      backgroundColor: '#ffffff',
+      margin: 6,
+      borderColor: 'rgb(182, 199, 255)',
+      borderWidth: 1,
     },
     textoBotaoCriarUsuario: {
     color: '#fff',
@@ -158,12 +209,13 @@ export const styles = StyleSheet.create({
     elevation: 3,
   },
   buscaContainer: {
-        padding: 16,
+        padding: 14,
         backgroundColor: '#fff',
         borderRadius: 10,
         marginTop: 15,
-        height: 75,
+        height: 65,
         width: 280,
     },
   
 })
+
