@@ -1,84 +1,104 @@
-import {View, Text, StyleSheet, Image} from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 
-export default function CardServiços(props){
-    return(
+
+export default function CardServiços(props) {
+
+  function formatarDataHora(valor) {
+    if (!valor) return 'Data não informada';
+
+    // Timestamp original do Firebase
+    if (typeof valor.toDate === 'function') {
+        return valor.toDate().toLocaleString('pt-BR');
+    }
+
+    // Timestamp recebido como objeto comum
+    if (
+        typeof valor === 'object' &&
+        valor.seconds !== undefined
+    ) {
+        return new Date(valor.seconds * 1000)
+            .toLocaleString('pt-BR');
+    }
+
+    // Texto ou data comum
+    return String(valor);
+  }
+
+    return (
         <View style={styles.card}>
-            <Image 
-                style={styles.imagem} 
-                source={props.imagem}/>
             <View style={styles.info}>
-              <View>
-                <Text style={styles.cpf}>{props.cpf}</Text>
-                <Text style={styles.data}>{props.data}</Text>
-              </View>
-              <View>
-                <Text style={styles.hora}>{props.hora}</Text>
-                <Text style={styles.local}>{props.local}</Text>
-                <View style={[styles.status, props.isAtivo ? styles.statusAtivo : styles.statusInativo]}>
-                  <Text style={styles.textoStatus}>Status: {props.isAtivo ? 'Ativo' : 'Inativo'}</Text>
-                </View>
-              </View>
-            </View>
+                <View>
+                    <Text style={styles.cpf}>
+                        {props.emailCliente}
+                    </Text>
 
-            
+                    <Text style={styles.data}>
+                      {formatarDataHora(props.dataHora)}
+                    </Text>
+                </View>
+
+                <View>
+                    <Text style={styles.local}>
+                        {props.endereco}
+                    </Text>
+
+                    <View style={[
+                        styles.status,
+                        props.status?.toLowerCase() === 'concluído'
+                            ? styles.statusAtivo
+                            : styles.statusInativo
+                    ]}>
+                        <Text style={styles.textoStatus}>
+                          Status: {String(props.status ?? 'Não informado')}
+                        </Text>
+                    </View>
+                </View>
+            </View>
         </View>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
-    imagem: {
-        width: 70, 
-        height: 70, 
-        marginRight: 12, 
-        borderRadius: 8,
-    }, 
     card: {
-        backgroundColor: '#fff', 
-        padding: 12, 
-        marginBottom: 16,
-        borderRadius: 8, 
-        flexDirection: 'row', 
-        elevation: 3, 
-        width: 345
-    }, 
-    cpf: {
-        fontSize: 18, 
-        fontWeight: 'bold'
-    },
-    data:{
-        fontSize: 16, 
-        fontWeight: 'bold', 
-        color: '#949494',
-    },
-    hora:{
-      color: '#949494',
-    },
-    local: {
-      color: '#949494',
+        width: '80%',
+        padding: 10,
+        display: 'flex',
+        flexDirection: 'row',
+        
     },
     info: {
+        
         justifyContent: 'space-between',
-        display: 'flex',
+    },
+    cpf: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: '#002257',
+    },
+    data: {
+        fontSize: 14,
+        color: '#666',
+    },
+    local: {
+        fontSize: 14,
+        color: '#606060',
     },
     status: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusAtivo: {
-    backgroundColor: '#DCFCE7', // Verde claro
-  },
-  statusInativo: {
-    backgroundColor: '#FEE2E2', // Vermelho claro
-  },
-  textoStatus: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  textoAtivo: {
-    color: '#166534', // Verde escuro
-  },
-  textoInativo: {
-    color: '#991B1B', // Vermelho escuro
-  },
-})
+        paddingVertical: 4,
+        paddingHorizontal: 8,
+        borderRadius: 5,
+        borderWidth: 2,
+    },
+    statusAtivo: {
+        backgroundColor: '#d0e0d0',
+        borderColor: '#c0e0c0',
+    },
+    statusInativo: {
+        backgroundColor: '#f0d0d0',
+        borderColor: '#f0c0c0',
+    },
+    textoStatus: {
+        fontSize: 12,
+        fontWeight: 'bold',
+    },
+});
