@@ -79,7 +79,7 @@ const servicosFiltrados = servicos.filter((servico) => {
     color="#002257"
   />
 ) : (
-  <View style={styles.grafico}>
+  <View style={styles.card}>
     <FlatList
       data={servicosFiltrados}
       keyExtractor={(item, index) =>
