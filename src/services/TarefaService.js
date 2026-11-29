@@ -1,101 +1,75 @@
 import { db } from "./firebase";
-import { where, collection, getDoc, getDocs, deleteDoc, updateDoc, addDoc, query, doc } from "firebase/firestore";
-
-
-
+import { where, collection, getDocs, deleteDoc, updateDoc, addDoc, query, doc } from "firebase/firestore";
 
 const tarefasCollection = collection(db, 'tarefas');
+
 export const tarefaService = {
-
   async adicionarTarefa(servicoId, isConcluida, descricao) {
-
     try {
-
-      //verificar se existe servico com esse id
-
       const tarefaNova = await addDoc(tarefasCollection, {
         servicoId: servicoId,
         descricao: descricao,
-        isConcluida: isConcluida
-      })
-
+        isConcluida: Boolean(isConcluida)
+      });
       console.log('Tarefa criada com sucesso!');
       return tarefaNova.id;
-
     } catch (error) {
-      console.error('Erro na criacao da tarefa: ', error);
+      console.error('Erro na criação da tarefa: ', error);
       throw error;
     }
-
   },
 
-  //buscar tarefa pelo id do servico
-  async buscarTarefa(idServico) {
+  async buscarTarefa(servicoId) {
     try {
-
-      //verificar se servico com esse id existe
-      const q = query(tarefasCollection, where('idServico', '==', idServico));
+      const q = query(tarefasCollection, where('servicoId', '==', servicoId));
       const listaTarefas = await getDocs(q);
 
       if (listaTarefas.empty) {
-        console.log('Não exitem tarefas nesse servico');
-        return null;
+        return [];
       }
 
-      //retornando todos os atributos
       return listaTarefas.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       }));
-
     } catch (error) {
-      console.error('Erro na busca: ', error);
+      console.error('Erro na busca de tarefas: ', error);
       throw error;
     }
-
   },
 
   async listarTarefas() {
-
     try {
       const todasTarefas = await getDocs(tarefasCollection);
-
-      //botando no formato obj
-      const listaTarefas = busca.docs.map(doc => ({
+      return todasTarefas.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
-      }))
-
-      return listaTarefas;
+      }));
     } catch (error) {
       console.error('Erro ao listar tarefas: ', error);
+      throw error;
     }
-
   },
 
   async editarTarefa(id, novosDados) {
     try {
-
       const tarefaRef = doc(db, 'tarefas', id);
-
       await updateDoc(tarefaRef, novosDados);
-
       console.log('Tarefa editada com sucesso');
-
     } catch (error) {
       console.error('Erro ao editar tarefa: ', error);
+      throw error;
     }
   },
 
   async excluirTarefa(id) {
     try {
       const tarefaRef = doc(db, 'tarefas', id);
-
       await deleteDoc(tarefaRef);
-
-      console.log('Tarefa excluida com sucesso');
+      console.log('Tarefa excluída com sucesso');
     } catch (error) {
       console.error('Erro ao excluir tarefa: ', error);
+      throw error;
     }
   }
-}
+};

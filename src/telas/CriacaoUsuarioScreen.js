@@ -1,4 +1,14 @@
-import { Text, View, TextInput, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
+import {
+  Text,
+  View,
+  TextInput,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator
+} from "react-native";
 import { useState } from "react";
 import { Picker } from "@react-native-picker/picker";
 
@@ -13,220 +23,227 @@ export default function CriacaoUsuarioScreen({ navigation }) {
   const [isAtivo] = useState(true);
 
   const [feedback, setFeedback] = useState('');
+  const [tipoFeedback, setTipoFeedback] = useState('erro');
+  const [salvando, setSalvando] = useState(false);
 
   async function criarUsuario() {
-    console.log("Processo de criacao iniciado");
+    setFeedback('');
 
-    try {
-      //verificando se retirando os espacos a direita faz deixar de existir
-      if (!nome.trim() || !cpf.trim() || !email.trim() || !cargo) {
-        setFeedback('Preencha todos os campos');
-        return;
-      }
-      //validando email
-      if (!email.includes('@')) {
-        setFeedback('Email inválido! Tente novamente');
-        return;
-      }
-
-      let resultados = await usuarioService.buscarUsuarioPorCpf(cpf);
-      if (resultados.length > 0) {
-        setFeedback('Já existe um usuario com esse CPF');
-        return;
-      }
-
-      let idUsuarioNovo = await usuarioService.adicionarUsuario(cpf, nome, email, cargo, isAtivo);
-      setFeedback(`Usuário criado com sucesso. ID: ${idUsuarioNovo}`);
-
-    } catch (error) {
-      setFeedback('Erro ao salvar no banco de dados');
+    if (!nome.trim() || !cpf.trim() || !email.trim() || !cargo) {
+      setTipoFeedback('erro');
+      setFeedback('Preencha todos os campos obrigatórios.');
+      return;
     }
 
+    if (!email.includes('@')) {
+      setTipoFeedback('erro');
+      setFeedback('E-mail inválido! Tente novamente.');
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      const resultados = await usuarioService.buscarUsuarioPorCpf(cpf);
+      if (resultados.length > 0) {
+        setTipoFeedback('erro');
+        setFeedback('Já existe um usuário cadastrado com este CPF.');
+        return;
+      }
+
+      await usuarioService.adicionarUsuario(cpf, nome, email, cargo, isAtivo);
+      setTipoFeedback('sucesso');
+      setFeedback('Usuário cadastrado com sucesso!');
+      setTimeout(() => navigation.goBack(), 900);
+    } catch (error) {
+      setTipoFeedback('erro');
+      setFeedback(error.message || 'Erro ao salvar no banco de dados.');
+    } finally {
+      setSalvando(false);
+    }
   }
 
   return (
-    <ScrollView
-      style={styles.flexContainer}
-      contentContainerStyle={styles.scrollContainer}
-      showsVerticalScrollIndicator={false}
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 80}
     >
-      {/* Cabeçalho */}
-      <View style={styles.headerContainer}>
-        <Text style={styles.texto}>Novo Usuário</Text>
-        <Text style={styles.subtitulo}>
-          Preencha os campos abaixo para cadastrar um novo membro na equipe.
-        </Text>
-      </View>
-
-      {/* Formulário */}
-      <View style={styles.formContainer}>
-
-        {/* Campo Nome */}
-        <View style={styles.inputGroup}>
-          <Text style={styles.titulo}>Nome Completo</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ex: João Silva"
-            placeholderTextColor="#A0AEC0"
-            value={nome}
-            onChangeText={(texto) => setNome(texto)}
-          />
+      <ScrollView
+        style={styles.flexContainer}
+        contentContainerStyle={styles.scrollContainer}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.headerContainer}>
+          <Text style={styles.texto}>Novo Usuário</Text>
+          <Text style={styles.subtitulo}>
+            Preencha os dados abaixo para cadastrar um novo membro na equipe.
+          </Text>
         </View>
 
-        {/*Campo cof*/}
-        <View style={styles.inputGroup}>
-          <Text style={styles.titulo}>CPF</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="000.000.000-00"
-            placeholderTextColor="#A0AEC0"
-            maxLength={14}
-            keyboardType="numeric"
-            autoCapitalize="none"
-            value={cpf}
-            onChangeText={(texto) => setCpf(mascaraCPF(texto))}
-          />
-        </View>
+        <View style={styles.cardForm}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.titulo}>Nome Completo</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Ex: João Silva"
+              placeholderTextColor="#94A3B8"
+              value={nome}
+              onChangeText={setNome}
+            />
+          </View>
 
-        {/* Campo Email */}
-        <View style={styles.inputGroup}>
-          <Text style={styles.titulo}>Email</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ex: joao@empresa.com"
-            placeholderTextColor="#A0AEC0"
-            value={email}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            onChangeText={(texto) => setEmail(texto)}
-          />
-        </View>
+          <View style={styles.inputGroup}>
+            <Text style={styles.titulo}>CPF</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="000.000.000-00"
+              placeholderTextColor="#94A3B8"
+              maxLength={14}
+              keyboardType="numeric"
+              value={cpf}
+              onChangeText={(texto) => setCpf(mascaraCPF(texto))}
+            />
+          </View>
 
-        {/* Campo Cargo */}
-        <View style={styles.inputGroup}>
-          <Text style={styles.titulo}>Cargo</Text>
+          <View style={styles.inputGroup}>
+            <Text style={styles.titulo}>E-mail</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Ex: joao@empresa.com"
+              placeholderTextColor="#94A3B8"
+              value={email}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              onChangeText={setEmail}
+            />
+          </View>
 
-          {/* O Picker precisa ficar DENTRO da wrapper para pegar a borda/fundo */}
-          <View style={styles.pickerWrapper}>
-
-            <Picker
-              style={styles.picker}
-              selectedValue={cargo}
-              onValueChange={(itemValue) => setCargo(itemValue)}
-              dropdownIconColor="#4A5568">
-
-              <Picker.Item label="Selecione um cargo" value="" color="#A0AEC0" />
-              <Picker.Item label="Gerente" value="GERENTE" color="#2D3748" />
-              <Picker.Item label="Funcionário" value="FUNCIONARIO" color="#2D3748" />
-            </Picker>
+          <View style={styles.inputGroup}>
+            <Text style={styles.titulo}>Cargo</Text>
+            <View style={styles.pickerWrapper}>
+              <Picker
+                style={styles.picker}
+                selectedValue={cargo}
+                onValueChange={setCargo}
+                dropdownIconColor="#002257"
+              >
+                <Picker.Item label="Selecione um cargo" value="" color="#94A3B8" />
+                <Picker.Item label="Gerente" value="GERENTE" color="#1E293B" />
+                <Picker.Item label="Funcionário" value="FUNCIONARIO" color="#1E293B" />
+              </Picker>
+            </View>
           </View>
         </View>
 
-        {/*feedback pro usuario*/}
-        <Text style={styles.feedback}>{feedback}</Text>
+        {feedback ? (
+          <Text style={[styles.feedback, tipoFeedback === 'sucesso' && styles.feedbackSucesso]}>
+            {feedback}
+          </Text>
+        ) : null}
 
-        {/* Botão */}
         <TouchableOpacity
           style={styles.botao}
+          activeOpacity={0.85}
           onPress={criarUsuario}
+          disabled={salvando}
         >
-          <Text style={styles.botaoTexto}>Salvar</Text>
+          {salvando ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.botaoTexto}>Cadastrar Usuário</Text>
+          )}
         </TouchableOpacity>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flexContainer: {
     flex: 1,
-    backgroundColor: "#F7FAFC",
+    backgroundColor: "#F4F6F9",
   },
   scrollContainer: {
     paddingHorizontal: 24,
-    paddingVertical: 32,
+    paddingTop: 20,
+    paddingBottom: 120,
   },
   headerContainer: {
-    marginTop: '15%',
-    marginBottom: '12%',
-  },
-  texto: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: "#1A202C",
-    marginBottom: 8,
-  },
-  subtitulo: {
-    fontSize: 15,
-    color: "#718096",
-    lineHeight: 22,
-  },
-  formContainer: {
-    width: "100%",
-  },
-  inputGroup: {
     marginBottom: 20,
   },
-  titulo: {
+  texto: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#002257",
+    marginBottom: 4,
+  },
+  subtitulo: {
     fontSize: 14,
+    color: "#64748B",
+    lineHeight: 20,
+  },
+  cardForm: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    elevation: 2,
+  },
+  inputGroup: {
+    marginBottom: 16,
+  },
+  titulo: {
+    fontSize: 13,
     fontWeight: "600",
-    color: "#4A5568",
-    marginBottom: 8,
+    color: "#334155",
+    marginBottom: 6,
   },
   input: {
-    backgroundColor: "#FFFFFF",
-    height: 52,
+    backgroundColor: "#F8FAFC",
+    height: 48,
     borderRadius: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     fontSize: 15,
-    color: "#2D3748",
+    color: "#1E293B",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    borderColor: "#CBD5E1",
   },
   pickerWrapper: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8FAFC",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#CBD5E1",
     justifyContent: "center",
     overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
   },
   picker: {
-    height: 52,
+    height: 50,
     width: "100%",
   },
+  feedback: {
+    fontWeight: '700',
+    fontSize: 14,
+    color: '#DC2626',
+    marginTop: 14,
+    textAlign: 'center',
+  },
+  feedbackSucesso: {
+    color: '#16A34A',
+  },
   botao: {
-    backgroundColor: "#2563EB",
-    height: 54,
+    backgroundColor: "#002257",
+    height: 52,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 15,
-    shadowColor: "#2563EB",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    marginTop: 18,
+    elevation: 2,
   },
   botaoTexto: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "600",
-  },
-  feedback: {
-    fontWeight: '900',
-    fontSize: 16,
-    color: '#c30000',
-    padding: 10,
+    fontWeight: "700",
   },
 });
